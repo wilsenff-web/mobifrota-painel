@@ -49,6 +49,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 #confirm-dialog [value="sim"] { background: #ffc107; color: #111; }
 #access-dialog { position: fixed; inset: 0; margin: auto; width: min(92vw, 32rem); max-height: 85dvh; padding: 1.25rem; border: 1px solid #ffc107; border-radius: .75rem; background: #0f172a; color: white; }
 #access-dialog::backdrop { background: #000a; }
+.cadastro-toggle { display: inline-flex; align-items: center; gap: .65rem; cursor: pointer; list-style: none; min-height: 44px; }
+.cadastro-toggle::-webkit-details-marker { display: none; }
+details[open] > .cadastro-toggle i { transform: rotate(180deg); }
+.cadastro-toggle:focus-visible { outline: 2px solid #FFC107; outline-offset: 2px; }
 #app .valor-negativo { color: #fda4af; }
 #app-body.bg-slate-100 #app :is(.valor-negativo, .text-rose-400, .text-rose-500) { color: #be123c; }
 #app-body.bg-slate-100 #sheet-feedback { background: #e2e8f0; color: #0f172a; }
@@ -231,7 +235,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 
             <!-- LANÇAR DADOS -->
             <section id="tab-lancamentos" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                <details id="cadastro-lancamento" class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                    <summary class="cadastro-toggle bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl px-4 py-2.5 text-sm"><span>Lançar dados</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                     <div class="flex items-center justify-between">
                         <h3 id="titulo-form-lancamento" class="lbl-valor font-bold text-white text-lg">Novo Lançamento Diário</h3>
                         <button type="button" id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
@@ -300,7 +305,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                             <button type="submit" id="btn-salvar-lancamento" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition shadow">Salvar Lançamento</button>
                         </div>
                     </form>
-                </div>
+                </details>
 
                 <!-- TABELA DE HISTÓRICO DE LANÇAMENTOS -->
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
@@ -407,7 +412,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             <section id="tab-manutencao" class="space-y-6 hidden">
                 <div id="alertas-manutencao" class="space-y-2 hidden"></div>
 
-                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                <details id="cadastro-manutencao" class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                    <summary class="cadastro-toggle bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl px-4 py-2.5 text-sm"><span>Registrar manutenção</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                     <div class="flex items-center justify-between">
                         <h3 id="titulo-form-manutencao" class="lbl-valor font-bold text-white text-lg">Registrar Manutenção</h3>
                         <button type="button" id="btn-cancelar-manutencao" onclick="cancelarEdicaoManutencao()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
@@ -462,7 +468,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                             <button type="submit" id="btn-salvar-manutencao" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Registrar Manutenção</button>
                         </div>
                     </form>
-                </div>
+                </details>
 
                 <!-- TABELA DE HISTÓRICO DE MANUTENÇÕES -->
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
@@ -491,7 +497,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 
             <!-- VEÍCULOS -->
             <section id="tab-veiculos" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                <details id="cadastro-veiculo" class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                    <summary class="cadastro-toggle bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl px-4 py-2.5 text-sm"><span>Cadastrar veículo</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                     <div class="flex items-center justify-between">
                         <h3 id="titulo-form-veiculo" class="lbl-valor font-bold text-white text-lg">Cadastro de Veículos</h3>
                         <button type="button" id="btn-cancelar-veiculo" onclick="cancelarEdicaoVeiculo()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
@@ -516,7 +523,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                             <button type="submit" id="btn-salvar-veiculo" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Veículo</button>
                         </div>
                     </form>
-                </div>
+                </details>
 
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
                     <h3 class="lbl-valor font-bold text-white text-base mb-4">Veículos Cadastrados na Frota</h3>
@@ -538,7 +545,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 
             <!-- MOTORISTAS -->
             <section id="tab-motoristas" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                <details id="cadastro-motorista" class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
+                    <summary class="cadastro-toggle bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl px-4 py-2.5 text-sm"><span>Cadastrar motorista</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
                     <div class="flex items-center justify-between">
                         <h3 id="titulo-form-motorista" class="lbl-valor font-bold text-white text-lg">Cadastro de Motoristas</h3>
                         <button type="button" id="btn-cancelar-motorista" onclick="cancelarEdicaoMotorista()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
@@ -567,7 +575,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                             <button type="submit" id="btn-salvar-motorista" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Motorista</button>
                         </div>
                     </form>
-                </div>
+                </details>
 
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
                     <h3 class="lbl-valor font-bold text-white text-base mb-4">Motoristas Cadastrados</h3>
@@ -852,6 +860,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         function editarVeiculo(idx) {
             const v = veiculosDisponiveis[idx];
             if (!v) return;
+            document.getElementById("cadastro-veiculo").open = true;
             document.getElementById('v-edit-index').value = idx;
             document.getElementById('v-placa').value = v.placa;
             document.getElementById('v-modelo').value = v.modelo;
@@ -934,6 +943,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         function editarMotorista(idx) {
             const m = motoristas[idx];
             if (!m) return;
+            document.getElementById("cadastro-motorista").open = true;
             document.getElementById('m-edit-index').value = idx;
             document.getElementById('m-nome').value = m.nome;
             document.getElementById('m-cnh').value = m.cnh === '-' ? '' : m.cnh;
@@ -1135,6 +1145,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         function editarLancamento(idx) {
             const item = lancamentos[idx];
             if (!item) return;
+            document.getElementById("cadastro-lancamento").open = true;
 
             document.getElementById('l-edit-index').value = idx;
             document.getElementById('l-data').value = item.data || '';
@@ -1323,6 +1334,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         function editarManutencao(idx) {
             const item = manutencoes[idx];
             if (!item) return;
+            document.getElementById("cadastro-manutencao").open = true;
             const proxInput = document.getElementById('man-prox-km');
             document.getElementById('man-edit-index').value = idx;
             document.getElementById('man-data').value = item.data || '';
