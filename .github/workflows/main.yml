@@ -17,8 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Preparar arquivos públicos
+        run: |
+          mkdir -p _site/icons
+          cp index.html auth.js config.js sw.js manifest.webmanifest _site/
+          cp icons/*.png _site/icons/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "_site"
       - id: deployment
         uses: actions/deploy-pages@v4

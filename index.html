@@ -4,17 +4,68 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MobiFrota - Gestão de Frota</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <meta name="referrer" content="no-referrer">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./icons/mobi-apple.png">
+    <link rel="icon" href="./icons/mobi-192.png">
+    <meta name="theme-color" content="#0F172A">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-    </style>
+    <style>body { font-family: Inter, system-ui, sans-serif; height: 100vh; height: 100dvh; }
+#main-content, #sidebar-nav { min-height: 0; }
+#app-header { height: auto; min-height: 4rem; padding-block: .5rem; gap: .5rem; }
+#page-title { overflow-wrap: anywhere; }
+#sidebar-header h1 + p, #sync-icon, #sidebar-nav .nav-btn i { color: #FFD54A; }
+#app-body.bg-slate-100 #sidebar-header h1 + p { color: #745100; }
+#sidebar-header i.fa-car-side { color: #0F172A; }
+#sidebar-header div:has(> i.fa-car-side) { background: #FFC107; box-shadow: 0 4px 14px #ffc10730; }
+#sidebar-nav .nav-btn.is-current { border: 1px solid #FFC107; background: #ffc10719; color: #FFD54A; }
+#sidebar.bg-white #sidebar-nav .nav-btn.is-current, #sidebar.bg-white #sidebar-nav .nav-btn i { color: #745100; }
+button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offset: 2px; }
+@media (max-width: 767px) {
+    #sidebar { max-width: 90vw; max-height: 100dvh; }
+    #menu-toggle, #sidebar-header button { min-width: 44px; min-height: 44px; }
+    #sidebar-footer button { min-height: 44px; }
+    #main-content :is(input, select, textarea) { font-size: 16px; }
+    #main-content .overflow-x-auto { max-width: 100%; }
+}
+[hidden] { display: none !important; }
+#app { height: 100%; width: 100%; }
+#auth-screen { margin: auto; width: min(90vw, 28rem); padding: 2rem; background: #0f172a; color: white; border: 1px solid #ffc107; border-radius: 1rem; }
+#auth-screen img { border-radius: 1rem; }
+#auth-screen button, #confirm-dialog button { padding: .65rem 1rem; border-radius: .5rem; cursor: pointer; }
+#auth-screen button { background: #ffc107; color: #111; }
+#auth-screen button:disabled { opacity: .55; cursor: default; }
+#confirm-dialog { position: fixed; inset: 0; margin: auto; max-width: min(90vw, 28rem); padding: 1.25rem; border: 1px solid #ffc107; border-radius: .75rem; background: #0f172a; color: white; }
+#confirm-dialog::backdrop { background: #000a; }
+#confirm-dialog [value="sim"] { background: #ffc107; color: #111; }
+#app .valor-negativo { color: #fda4af; }
+#app-body.bg-slate-100 #app :is(.valor-negativo, .text-rose-400, .text-rose-500) { color: #be123c; }
+#app-body.bg-slate-100 #sheet-feedback { background: #e2e8f0; color: #0f172a; }
+#sheet-feedback[role="alert"] { font-weight: 700; }
+</style>
 </head>
 <body id="app-body" class="bg-slate-900 text-slate-100 flex flex-col md:flex-row h-screen overflow-hidden transition-colors duration-300">
 
+    <section id="auth-screen" aria-labelledby="auth-title">
+        <img src="./icons/mobi-192.png" alt="" width="64" height="64">
+        <h1 id="auth-title" class="text-2xl font-bold my-3">MobiFrota</h1>
+        <button id="auth-button" type="button" onclick="entrar()" disabled>Entrar com Google</button>
+        <p id="auth-status" role="status" class="mt-3">Use sua conta Google autorizada para acessar a frota.</p>
+    </section>
+    <div id="app" class="flex flex-col md:flex-row" hidden>
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="dialog">
+            <h2 id="confirm-title" class="font-bold">Confirmar exclusão</h2>
+            <p id="confirm-message" class="my-3"></p>
+            <div class="flex justify-end gap-2">
+                <button value="nao" autofocus>Cancelar</button>
+                <button value="sim">Excluir</button>
+            </div>
+        </form>
+    </dialog>
     <!-- OVERLAY MOBILE -->
     <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden md:hidden"></div>
 
@@ -30,7 +81,7 @@
                     <p class="text-xs text-emerald-500 font-semibold">Gestão Inteligente</p>
                 </div>
             </div>
-            <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white text-lg">
+            <button onclick="toggleSidebar()" aria-label="Fechar menu" class="md:hidden text-slate-400 hover:text-white text-lg">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -62,43 +113,37 @@
             </a>
         </nav>
 
-        <!-- BOTÕES DE TEMA, BACKUP E SINCRONIZAÇÃO -->
+        <!-- BOTÕES DE TEMA E SINCRONIZAÇÃO -->
         <div class="p-4 border-t border-slate-800 space-y-2" id="sidebar-footer">
             <button onclick="toggleTheme()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-2.5 px-4 rounded-xl text-sm font-medium flex items-center justify-center gap-2 shadow transition" id="theme-btn">
                 <i id="theme-icon" class="fa-solid fa-moon text-amber-400"></i> <span id="theme-text">Modo Claro</span>
             </button>
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="exportarBackup()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-2 px-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 shadow transition" id="backup-exp-btn" title="Baixar cópia de segurança">
-                    <i class="fa-solid fa-download text-cyan-400"></i> Backup
-                </button>
-                <button onclick="document.getElementById('input-importar-backup').click()" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-2 px-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 shadow transition" id="backup-imp-btn" title="Restaurar cópia de segurança">
-                    <i class="fa-solid fa-upload text-amber-400"></i> Restaurar
-                </button>
-                <input type="file" id="input-importar-backup" accept=".json" class="hidden" onchange="importarBackup(event)">
-            </div>
             <button onclick="triggerSync()" class="w-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 py-2.5 px-4 rounded-xl text-sm font-medium flex items-center justify-center gap-2 shadow transition" id="sync-btn">
-                <i class="fa-solid fa-rotate text-emerald-400" id="sync-icon"></i> Sincronizar
+                <i class="fa-solid fa-rotate text-emerald-400" id="sync-icon"></i> Atualizar da planilha
             </button>
+            <button type="button" onclick="location.replace(MOBIFROTA.redirect)" class="w-full py-2 text-sm font-medium">Sair</button>
+            <p id="sync-status" role="status" class="text-xs text-slate-400"></p>
         </div>
     </aside>
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="flex-1 flex flex-col overflow-hidden w-full">
+    <main class="flex-1 flex flex-col overflow-hidden w-full min-w-0">
+        <p id="sheet-feedback" role="status" class="px-4 py-2 text-sm bg-slate-800 text-slate-100">Conectando à planilha…</p>
         <!-- HEADER -->
         <header id="app-header" class="h-16 bg-slate-950 border-b border-slate-800 px-4 md:px-8 flex items-center justify-between z-10 shrink-0">
             <div class="flex items-center gap-3">
-                <button onclick="toggleSidebar()" class="md:hidden text-slate-300 hover:text-white text-xl p-2">
+                <button id="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false" class="md:hidden text-slate-300 hover:text-white text-xl p-2">
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <h2 id="page-title" class="text-base md:text-lg font-bold text-white tracking-wide">Dashboard Executivo</h2>
             </div>
             <div class="flex items-center gap-4">
                 <div id="header-datetime" class="text-right leading-tight">
-                    <div id="header-date-text" class="lbl-titulo text-xs text-slate-400 font-normal">--</div>
-                    <div id="header-time-text" class="lbl-valor text-sm md:text-base font-bold text-white tracking-tight">--:--:--</div>
+                    <div id="header-date-text" class="lbl-titulo text-xs text-slate-400 font-normal">sexta-feira, 13 de novembro de 2026</div>
+                    <div id="header-time-text" class="lbl-valor text-sm md:text-base font-bold text-white tracking-tight">19:21:07</div>
                 </div>
-                <span id="status-conexao" class="hidden sm:flex text-xs bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-3 py-1.5 rounded-full font-semibold items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Planilha Conectada
+                <span class="hidden sm:flex text-xs bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-3 py-1.5 rounded-full font-semibold items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Ativo
                 </span>
                 <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-emerald-400 text-sm">
                     WM
@@ -108,7 +153,7 @@
 
         <!-- CONTAINER DAS SEÇÕES -->
         <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 bg-slate-900 transition-colors duration-300" id="main-content">
-            
+
             <!-- EXECUTIVO -->
             <section id="tab-executivo" class="space-y-6">
                 <div id="alertas-executivo" class="space-y-2 hidden"></div>
@@ -128,7 +173,7 @@
                     </div>
                     <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
                         <p class="lbl-titulo text-xs font-semibold text-slate-400 uppercase">KM Total Rodados</p>
-                        <h3 id="kpi-km" class="lbl-valor text-xl md:text-2xl font-bold text-white mt-1">0 km</h3>
+                        <h3 id="kpi-km" class="lbl-valor text-xl md:text-2xl font-bold text-white mt-1">Sem dados</h3>
                     </div>
                 </div>
 
@@ -150,65 +195,75 @@
 
             <!-- LANÇAR DADOS -->
             <section id="tab-lancamentos" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm space-y-6">
+                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
                     <div class="flex items-center justify-between">
-                        <h3 id="titulo-form-lancamento" class="lbl-valor font-bold text-white text-lg">Lançamentos Diários</h3>
-                        <button type="button" id="btn-toggle-lancamento" onclick="toggleCadastro('lancamento')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition shadow inline-flex items-center gap-2">
-                            <i class="fa-solid fa-plus"></i> <span id="lbl-toggle-lancamento">Novo Lançamento</span>
+                        <h3 id="titulo-form-lancamento" class="lbl-valor font-bold text-white text-lg">Novo Lançamento Diário</h3>
+                        <button type="button" id="btn-cancelar-lancamento" onclick="cancelarEdicaoLancamento()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
+                            Cancelar edição
                         </button>
                     </div>
-                    <div id="box-form-lancamento" class="hidden pt-2 border-t border-slate-800/70">
-                        <form id="form-lancamento" onsubmit="adicionarLancamento(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <input type="hidden" id="l-edit-index" value="">
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Data</label>
-                                <input type="date" id="l-data" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Veículo / Placa</label>
-                                <select id="l-veiculo" onchange="atualizarKmInicial()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Motorista</label>
-                                <select id="l-motorista" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Inicial</label>
-                                <input type="number" id="l-km-inicial" readonly class="input-tema w-full bg-slate-900/50 border border-slate-800 text-sm rounded-xl px-4 py-2.5 text-slate-400">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Final</label>
-                                <input type="number" id="l-km-final" placeholder="Ex: 46500" required oninput="calcularKmRodados()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Total KM</label>
-                                <input type="text" id="l-km-total" readonly class="w-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-bold text-sm rounded-xl px-4 py-2.5">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Tipo de Combustível</label>
-                                <select id="l-tipo-combustivel" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                                    <option value="GNV">GNV</option>
-                                    <option value="Gasolina">Gasolina</option>
-                                    <option value="Álcool">Álcool</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Combustível (R$)</label>
-                                <input type="number" step="0.01" min="0" id="l-combustivel" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Receita (R$)</label>
-                                <input type="number" step="0.01" min="0" id="l-receita" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Outras Despesas (R$)</label>
-                                <input type="number" step="0.01" min="0" id="l-despesa" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div class="sm:col-span-2 lg:col-span-3 flex justify-end mt-2">
-                                <button type="submit" id="btn-salvar-lancamento" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition shadow">Salvar Lançamento</button>
-                            </div>
-                        </form>
-                    </div>
+                    <form id="form-lancamento" onsubmit="adicionarLancamento(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <input type="hidden" id="l-edit-index" value="">
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Data</label>
+                            <input type="date" id="l-data" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Veículo / Placa</label>
+                            <select id="l-veiculo" onchange="atualizarKmInicial()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Motorista</label>
+                            <select id="l-motorista" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Inicial</label>
+                            <input type="number" id="l-km-inicial" oninput="calcularKmRodados()" class="input-tema w-full bg-slate-900/50 border border-slate-800 text-sm rounded-xl px-4 py-2.5 text-slate-400">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Final</label>
+                            <input type="number" id="l-km-final" placeholder="Ex: 46500 (opcional)" oninput="calcularKmRodados()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Total KM</label>
+                            <input type="text" id="l-km-total" readonly class="w-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 font-bold text-sm rounded-xl px-4 py-2.5">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Tipo de Combustível</label>
+                            <select id="l-tipo-combustivel" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                                <option value="GNV">GNV</option>
+                                <option value="Gasolina">Gasolina</option>
+                                <option value="Álcool">Álcool</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Combustível (R$)</label>
+                            <input type="number" step="0.01" id="l-combustivel" placeholder="0.00" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Receita (R$)</label>
+                            <input type="number" step="0.01" id="l-receita" placeholder="0.00" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Outras Despesas (R$)</label>
+                            <input type="number" step="0.01" id="l-despesa" placeholder="0.00" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Pedágios (R$)</label>
+                            <input type="number" step="0.01" id="l-pedagio" placeholder="0.00" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Rota / Destino</label>
+                            <input type="text" id="l-rota" placeholder="Ex: Silva Jardim x Rio Bonito" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Observações do Motorista</label>
+                            <textarea id="l-observacoes" rows="2" placeholder="Ex: Trânsito intenso, abastecimento extra, ocorrências no trajeto..." class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></textarea>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3 flex justify-end mt-2">
+                            <button type="submit" id="btn-salvar-lancamento" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition shadow">Salvar Lançamento</button>
+                        </div>
+                    </form>
                 </div>
 
                 <!-- TABELA DE HISTÓRICO DE LANÇAMENTOS -->
@@ -221,8 +276,10 @@
                                     <th class="p-3">Data</th>
                                     <th class="p-3">Motorista</th>
                                     <th class="p-3">Veículo</th>
+                                    <th class="p-3">Rota / Destino</th>
                                     <th class="p-3">Total KM</th>
                                     <th class="p-3">Combustível</th>
+                                    <th class="p-3">Pedágio</th>
                                     <th class="p-3">Custo / KM</th>
                                     <th class="p-3">Receita / KM</th>
                                     <th class="p-3 text-right">Ações</th>
@@ -252,25 +309,6 @@
                                 </tr>
                             </thead>
                             <tbody id="tabela-consolidada" class="divide-y divide-slate-800/60"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
-                    <h3 class="lbl-valor font-bold text-white text-base mb-4">Desempenho por Motorista</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm text-slate-300 min-w-[600px]">
-                            <thead class="bg-slate-900 text-xs uppercase text-slate-400 table-header-tema">
-                                <tr>
-                                    <th class="p-3">Motorista</th>
-                                    <th class="p-3">KM Total</th>
-                                    <th class="p-3">Receita Gerada</th>
-                                    <th class="p-3">Combustível</th>
-                                    <th class="p-3">Meta</th>
-                                    <th class="p-3">Status Meta</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabela-desempenho-motoristas" class="divide-y divide-slate-800/60"></tbody>
                         </table>
                     </div>
                 </div>
@@ -333,64 +371,73 @@
             <section id="tab-manutencao" class="space-y-6 hidden">
                 <div id="alertas-manutencao" class="space-y-2 hidden"></div>
 
-                <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm space-y-6">
+                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
                     <div class="flex items-center justify-between">
-                        <h3 id="titulo-form-manutencao" class="lbl-valor font-bold text-white text-lg">Manutenções</h3>
-                        <button type="button" id="btn-toggle-manutencao" onclick="toggleCadastro('manutencao')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition shadow inline-flex items-center gap-2">
-                            <i class="fa-solid fa-plus"></i> <span id="lbl-toggle-manutencao">Nova Manutenção</span>
+                        <h3 id="titulo-form-manutencao" class="lbl-valor font-bold text-white text-lg">Registrar Manutenção</h3>
+                        <button type="button" id="btn-cancelar-manutencao" onclick="cancelarEdicaoManutencao()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
+                            Cancelar edição
                         </button>
                     </div>
-                    <div id="box-form-manutencao" class="hidden pt-2 border-t border-slate-800/70">
-                        <form id="form-manutencao" onsubmit="salvarManutencao(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <input type="hidden" id="man-edit-index" value="">
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Data</label>
-                                <input type="date" id="man-data" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Veículo / Placa</label>
-                                <select id="man-veiculo" onchange="atualizarKmManutencao()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM da Manutenção</label>
-                                <input type="number" min="0" id="man-km" placeholder="Ex: 489738" required oninput="atualizarProximaManutencaoAuto()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Serviço</label>
-                                <input type="text" id="man-servico" placeholder="Ex: Troca de óleo" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Oficina</label>
-                                <input type="text" id="man-oficina" placeholder="Ex: Oficina Martins" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Valor (R$)</label>
-                                <input type="number" step="0.01" min="0" id="man-valor" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Próxima Revisão (KM)</label>
-                                <input type="number" min="0" id="man-prox-km" placeholder="Ex: 500000" data-auto="true" oninput="this.dataset.auto='false'" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Próxima Revisão (Data)</label>
-                                <input type="date" id="man-prox-data" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-                                <button type="submit" id="btn-salvar-manutencao" class="bg-emerald-500 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow">Registrar Manutenção</button>
-                            </div>
-                        </form>
-                    </div>
+                    <form id="form-manutencao" onsubmit="salvarManutencao(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <input type="hidden" id="man-edit-index" value="">
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Data</label>
+                            <input type="date" id="man-data" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Veículo / Placa</label>
+                            <select id="man-veiculo" onchange="atualizarKmManutencao()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200"></select>
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Tipo de Manutenção</label>
+                            <select id="man-tipo" onchange="atualizarProximaManutencaoAuto()" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                                <option value="Preventiva">Preventiva</option>
+                                <option value="Corretiva">Corretiva</option>
+                                <option value="Preditiva / Inspeção">Preditiva / Inspeção</option>
+                                <option value="Pneus / Borracharia">Pneus / Borracharia</option>
+                                <option value="Estética / Documentação">Estética / Documentação</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM da Manutenção</label>
+                            <input type="number" id="man-km" placeholder="Ex: 489738" required oninput="atualizarProximaManutencaoAuto()" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Serviço</label>
+                            <input type="text" id="man-servico" placeholder="Ex: Troca de óleo" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Oficina</label>
+                            <input type="text" id="man-oficina" placeholder="Ex: Oficina Martins" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Valor (R$)</label>
+                            <input type="number" step="0.01" id="man-valor" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Próxima Revisão (KM)</label>
+                            <input type="number" id="man-prox-km" placeholder="Ex: 500000 (opcional)" data-auto="true" oninput="this.dataset.auto='false'" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Próxima Revisão (Data)</label>
+                            <input type="date" id="man-prox-data" class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                            <button type="submit" id="btn-salvar-manutencao" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Registrar Manutenção</button>
+                        </div>
+                    </form>
                 </div>
 
                 <!-- TABELA DE HISTÓRICO DE MANUTENÇÕES -->
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
                     <h3 class="lbl-valor font-bold text-white text-base mb-4">Histórico de Manutenções</h3>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm text-slate-300 min-w-[960px]">
+                        <table class="w-full text-left text-sm text-slate-300 min-w-[1080px]">
                             <thead class="bg-slate-900 text-xs uppercase text-slate-400 table-header-tema">
                                 <tr>
                                     <th class="p-3">Data</th>
                                     <th class="p-3">Veículo</th>
+                                    <th class="p-3">Tipo</th>
                                     <th class="p-3">KM Manut.</th>
                                     <th class="p-3">Serviço</th>
                                     <th class="p-3">Oficina</th>
@@ -408,33 +455,31 @@
 
             <!-- VEÍCULOS -->
             <section id="tab-veiculos" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm space-y-6">
+                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
                     <div class="flex items-center justify-between">
-                        <h3 id="titulo-form-veiculo" class="lbl-valor font-bold text-white text-lg">Veículos</h3>
-                        <button type="button" id="btn-toggle-veiculo" onclick="toggleCadastro('veiculo')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition shadow inline-flex items-center gap-2">
-                            <i class="fa-solid fa-plus"></i> <span id="lbl-toggle-veiculo">Novo Veículo</span>
+                        <h3 id="titulo-form-veiculo" class="lbl-valor font-bold text-white text-lg">Cadastro de Veículos</h3>
+                        <button type="button" id="btn-cancelar-veiculo" onclick="cancelarEdicaoVeiculo()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
+                            Cancelar edição
                         </button>
                     </div>
-                    <div id="box-form-veiculo" class="hidden pt-2 border-t border-slate-800/70">
-                        <form id="form-veiculo" onsubmit="adicionarVeiculo(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            <input type="hidden" id="v-edit-index" value="">
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Placa do Veículo</label>
-                                <input type="text" id="v-placa" placeholder="Ex: ABC-1234" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200 uppercase">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Modelo / Descrição</label>
-                                <input type="text" id="v-modelo" placeholder="Ex: Chevrolet Spin" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Base / Inicial</label>
-                                <input type="number" min="0" id="v-kmbase" placeholder="Ex: 489738" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-                                <button type="submit" id="btn-salvar-veiculo" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Veículo</button>
-                            </div>
-                        </form>
-                    </div>
+                    <form id="form-veiculo" onsubmit="adicionarVeiculo(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <input type="hidden" id="v-edit-index" value="">
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Placa do Veículo</label>
+                            <input type="text" id="v-placa" placeholder="Ex: ABC-1234" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200 uppercase">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Modelo / Descrição</label>
+                            <input type="text" id="v-modelo" placeholder="Ex: Chevrolet Spin" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">KM Base / Inicial</label>
+                            <input type="number" id="v-kmbase" placeholder="Ex: 489738" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                            <button type="submit" id="btn-salvar-veiculo" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Veículo</button>
+                        </div>
+                    </form>
                 </div>
 
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
@@ -457,37 +502,35 @@
 
             <!-- MOTORISTAS -->
             <section id="tab-motoristas" class="space-y-6 hidden">
-                <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm space-y-6">
+                <div class="card-tema bg-slate-950 border border-slate-800 p-6 rounded-2xl shadow-sm space-y-6">
                     <div class="flex items-center justify-between">
-                        <h3 id="titulo-form-motorista" class="lbl-valor font-bold text-white text-lg">Motoristas</h3>
-                        <button type="button" id="btn-toggle-motorista" onclick="toggleCadastro('motorista')" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition shadow inline-flex items-center gap-2">
-                            <i class="fa-solid fa-plus"></i> <span id="lbl-toggle-motorista">Novo Motorista</span>
+                        <h3 id="titulo-form-motorista" class="lbl-valor font-bold text-white text-lg">Cadastro de Motoristas</h3>
+                        <button type="button" id="btn-cancelar-motorista" onclick="cancelarEdicaoMotorista()" class="hidden text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
+                            Cancelar edição
                         </button>
                     </div>
-                    <div id="box-form-motorista" class="hidden pt-2 border-t border-slate-800/70">
-                        <form id="form-motorista" onsubmit="adicionarMotorista(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                            <input type="hidden" id="m-edit-index" value="">
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Nome</label>
-                                <input type="text" id="m-nome" placeholder="Ex: Dalton" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">CNH</label>
-                                <input type="text" id="m-cnh" placeholder="Ex: 0000000000" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Telefone</label>
-                                <input type="text" id="m-telefone" placeholder="Ex: (22) 99999-9999" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div>
-                                <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Meta (R$)</label>
-                                <input type="number" step="0.01" min="0" id="m-meta" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
-                            </div>
-                            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-                                <button type="submit" id="btn-salvar-motorista" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Motorista</button>
-                            </div>
-                        </form>
-                    </div>
+                    <form id="form-motorista" onsubmit="adicionarMotorista(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <input type="hidden" id="m-edit-index" value="">
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Nome</label>
+                            <input type="text" id="m-nome" placeholder="Ex: Dalton" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">CNH</label>
+                            <input type="text" id="m-cnh" placeholder="Ex: 0000000000" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Telefone</label>
+                            <input type="text" id="m-telefone" placeholder="Ex: (22) 99999-9999" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div>
+                            <label class="lbl-titulo block text-xs font-semibold text-slate-300 mb-1">Meta (R$)</label>
+                            <input type="number" step="0.01" id="m-meta" placeholder="0.00" required class="input-tema w-full bg-slate-900 border border-slate-700 text-sm rounded-xl px-4 py-2.5 text-slate-200">
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                            <button type="submit" id="btn-salvar-motorista" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm shadow transition">Cadastrar Motorista</button>
+                        </div>
+                    </form>
                 </div>
 
                 <div class="card-tema bg-slate-950 border border-slate-800 p-5 rounded-2xl shadow-sm">
@@ -511,10 +554,12 @@
 
         </div>
     </main>
+    </div>
 
-    <!-- SCRIPT -->
+    <script src="./config.js"></script>
+    <script src="./auth.js"></script>
     <script>
-        const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbw3DbMJpeW8o_srVwL9qwWohgCvOlL6ohz8Ce8iWckrgHEFc5yqDOJS6OYaD-RF_kwl/exec';
+        const SEM_DADOS = 'Sem dados';
 
         const titles = {
             'executivo': 'Dashboard Executivo',
@@ -527,161 +572,40 @@
             'motoristas': 'Cadastro de Motoristas'
         };
 
-        const cadastroConfig = {
-            lancamento: { box: 'box-form-lancamento', lbl: 'lbl-toggle-lancamento', btn: 'btn-toggle-lancamento', closedText: 'Novo Lançamento', openText: 'Fechar' },
-            manutencao: { box: 'box-form-manutencao', lbl: 'lbl-toggle-manutencao', btn: 'btn-toggle-manutencao', closedText: 'Nova Manutenção', openText: 'Fechar' },
-            veiculo: { box: 'box-form-veiculo', lbl: 'lbl-toggle-veiculo', btn: 'btn-toggle-veiculo', closedText: 'Novo Veículo', openText: 'Fechar' },
-            motorista: { box: 'box-form-motorista', lbl: 'lbl-toggle-motorista', btn: 'btn-toggle-motorista', closedText: 'Novo Motorista', openText: 'Fechar' }
-        };
+        let veiculosDisponiveis = [];
 
-        function setCadastroVisivel(tipo, visivel) {
-            const cfg = cadastroConfig[tipo];
-            if (!cfg) return;
-            const box = document.getElementById(cfg.box);
-            const btn = document.getElementById(cfg.btn);
-            if (!box || !btn) return;
+        let lancamentos = [];
 
-            if (visivel) {
-                box.classList.remove('hidden');
-                btn.innerHTML = `<i class="fa-solid fa-xmark"></i> <span id="${cfg.lbl}">${cfg.openText}</span>`;
-                btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-600', 'text-slate-950');
-                btn.classList.add('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
-            } else {
-                box.classList.add('hidden');
-                btn.innerHTML = `<i class="fa-solid fa-plus"></i> <span id="${cfg.lbl}">${cfg.closedText}</span>`;
-                btn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
-                btn.classList.add('bg-emerald-500', 'hover:bg-emerald-600', 'text-slate-950');
-            }
-        }
+        let motoristas = [];
 
-        function toggleCadastro(tipo) {
-            const cfg = cadastroConfig[tipo];
-            if (!cfg) return;
-            const box = document.getElementById(cfg.box);
-            if (!box) return;
-            const vaiAbrir = box.classList.contains('hidden');
-            setCadastroVisivel(tipo, vaiAbrir);
-        }
-
-        let veiculosDisponiveis = JSON.parse(localStorage.getItem('mobi_veiculos')) || [
-            { placa: 'KXK-1J19', modelo: 'Chevrolet Zafira', kmBase: 221109 },
-            { placa: 'KRR-6J69', modelo: 'Chevrolet Spin', kmBase: 494409 },
-            { placa: 'LQM-8B56', modelo: 'Chevrolet Spin', kmBase: 489738 },
-            { placa: 'PLU-4G38', modelo: 'Fiat Mobi', kmBase: 176541 }
-        ];
-
-        let lancamentos = JSON.parse(localStorage.getItem('mobi_lancamentos')) || [
-            { data: '2026-10-01', veiculo: 'LQM-8B56', motorista: 'Dalton', kmInicial: 483017, kmFinal: 483413, km: 396, tipoCombustivel: 'GNV', combustivel: 180.00, receita: 873.90, despesa: 30.40 }
-        ];
-
-        let motoristas = JSON.parse(localStorage.getItem('mobi_motoristas')) || [
-            { nome: 'Dalton', cnh: '681176555', telefone: '(22) 99783-8320', meta: 0 },
-            { nome: 'Martins', cnh: '681176888', telefone: '(22) 98765-3421', meta: 0 },
-            { nome: 'Alexandre', cnh: '-', telefone: '-', meta: 0 },
-            { nome: 'Dhionatam', cnh: '-', telefone: '-', meta: 0 }
-        ];
-
-        let manutencoes = JSON.parse(localStorage.getItem('mobi_manutencoes')) || [];
+        let manutencoes = [];
 
         let chartReceitaKm, chartKmVeiculo;
 
-        function atualizarStatusConexao(estado) {
-            const badge = document.getElementById('status-conexao');
-            if (!badge) return;
-            if (estado === 'ok') {
-                badge.className = 'hidden sm:flex text-xs bg-emerald-500/10 text-emerald-500 border border-emerald-500/30 px-3 py-1.5 rounded-full font-semibold items-center gap-1.5';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Planilha Conectada';
-            } else if (estado === 'sync') {
-                badge.className = 'hidden sm:flex text-xs bg-amber-500/10 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-full font-semibold items-center gap-1.5';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Sincronizando...';
-            } else {
-                badge.className = 'hidden sm:flex text-xs bg-rose-500/10 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-full font-semibold items-center gap-1.5';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Modo Local';
-            }
+        function parseOptionalNumber(val) {
+            if (val === null || val === undefined || String(val).trim() === '') return null;
+            const n = parseFloat(String(val).replace(',', '.').trim());
+            return Number.isFinite(n) ? n : null;
         }
 
-        function salvarLocal() {
-            localStorage.setItem('mobi_veiculos', JSON.stringify(veiculosDisponiveis));
-            localStorage.setItem('mobi_motoristas', JSON.stringify(motoristas));
-            localStorage.setItem('mobi_lancamentos', JSON.stringify(lancamentos));
-            localStorage.setItem('mobi_manutencoes', JSON.stringify(manutencoes));
+        function formatarOuSemDados(valor, { prefixo = '', sufixo = '', decimais = 2 } = {}) {
+            if (valor === null || valor === undefined || !Number.isFinite(valor)) {
+                return `<span class="text-amber-400/90 italic font-normal">${SEM_DADOS}</span>`;
+            }
+            const texto = valor.toLocaleString('pt-BR', {
+                minimumFractionDigits: decimais,
+                maximumFractionDigits: decimais
+            });
+            return `${prefixo}${texto}${sufixo}`.trim();
         }
 
-        async function enviarParaPlanilha() {
-            if (!SHEETS_API_URL) return;
-            atualizarStatusConexao('sync');
-            try {
-                await fetch(SHEETS_API_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        veiculos: veiculosDisponiveis,
-                        motoristas: motoristas,
-                        lancamentos: lancamentos,
-                        manutencoes: manutencoes
-                    })
-                });
-                atualizarStatusConexao('ok');
-            } catch {
-                atualizarStatusConexao('offline');
-            }
-        }
-
-        async function carregarDaPlanilha() {
-            if (!SHEETS_API_URL) return false;
-            atualizarStatusConexao('sync');
-            try {
-                const resp = await fetch(SHEETS_API_URL);
-                const data = await resp.json();
-                if (data && Array.isArray(data.veiculos) && data.veiculos.length > 0) {
-                    veiculosDisponiveis = data.veiculos.map(v => ({
-                        placa: String(v.placa || '').toUpperCase(),
-                        modelo: String(v.modelo || ''),
-                        kmBase: parseFloat(v.kmBase) || 0
-                    }));
-                }
-                if (data && Array.isArray(data.motoristas) && data.motoristas.length > 0) {
-                    motoristas = data.motoristas.map(m => ({
-                        nome: String(m.nome || ''),
-                        cnh: String(m.cnh || '-'),
-                        telefone: String(m.telefone || '-'),
-                        meta: parseFloat(m.meta) || 0
-                    }));
-                }
-                if (data && Array.isArray(data.lancamentos)) {
-                    lancamentos = data.lancamentos.map(l => ({
-                        data: String(l.data || '').slice(0, 10),
-                        veiculo: String(l.veiculo || '').toUpperCase(),
-                        motorista: String(l.motorista || ''),
-                        kmInicial: parseFloat(l.kmInicial) || 0,
-                        kmFinal: parseFloat(l.kmFinal) || 0,
-                        km: parseFloat(l.km) || 0,
-                        tipoCombustivel: String(l.tipoCombustivel || 'GNV'),
-                        combustivel: parseFloat(l.combustivel) || 0,
-                        receita: parseFloat(l.receita) || 0,
-                        despesa: parseFloat(l.despesa) || 0
-                    }));
-                }
-                if (data && Array.isArray(data.manutencoes)) {
-                    manutencoes = data.manutencoes.map(m => ({
-                        data: String(m.data || '').slice(0, 10),
-                        veiculo: String(m.veiculo || '').toUpperCase(),
-                        kmManutencao: parseFloat(m.kmManutencao) || 0,
-                        servico: String(m.servico || ''),
-                        oficina: String(m.oficina || ''),
-                        valor: parseFloat(m.valor) || 0,
-                        proxKm: parseFloat(m.proxKm) || 0,
-                        proxData: String(m.proxData || '').slice(0, 10)
-                    }));
-                }
-                salvarLocal();
-                atualizarStatusConexao('ok');
-                return true;
-            } catch {
-                atualizarStatusConexao('offline');
-                return false;
-            }
+        function calcularKmItem(item) {
+            const ini = parseOptionalNumber(item.kmInicial);
+            const fim = parseOptionalNumber(item.kmFinal);
+            if (ini !== null && fim !== null && fim >= ini) return fim - ini;
+            const direto = parseOptionalNumber(item.km);
+            if (direto !== null && direto >= 0) return direto;
+            return null;
         }
 
         function atualizarRelogioTopo() {
@@ -705,23 +629,10 @@
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('-translate-x-full');
             document.getElementById('sidebar-overlay').classList.toggle('hidden');
+            document.getElementById('menu-toggle').setAttribute('aria-expanded', String(!document.getElementById('sidebar').classList.contains('-translate-x-full')));
         }
 
-        function atualizarTemaGraficos(isLight) {
-            const textColor = isLight ? '#0f172a' : '#e2e8f0';
-            const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.12)';
-            [chartReceitaKm, chartKmVeiculo].forEach(chart => {
-                if (!chart) return;
-                chart.options.plugins.datalabels.color = textColor;
-                chart.options.scales.x.ticks.color = textColor;
-                chart.options.scales.y.ticks.color = textColor;
-                chart.options.scales.x.grid.color = gridColor;
-                chart.options.scales.y.grid.color = gridColor;
-                chart.update();
-            });
-        }
-
-        function aplicarTema(modo) {
+        function toggleTheme() {
             const body = document.getElementById('app-body');
             const mainContent = document.getElementById('main-content');
             const header = document.getElementById('app-header');
@@ -733,16 +644,11 @@
             const tableHeaders = document.querySelectorAll('.table-header-tema');
             const themeBtn = document.getElementById('theme-btn');
             const syncBtn = document.getElementById('sync-btn');
-            const backupExpBtn = document.getElementById('backup-exp-btn');
-            const backupImpBtn = document.getElementById('backup-imp-btn');
             const icon = document.getElementById('theme-icon');
             const text = document.getElementById('theme-text');
             const logoTitle = document.getElementById('logo-title');
 
-            const isLight = modo === 'light';
-            localStorage.setItem('mobi_theme', modo);
-
-            if (isLight) {
+            if (body.classList.contains('bg-slate-900')) {
                 body.classList.remove('bg-slate-900', 'text-slate-100');
                 body.classList.add('bg-slate-100', 'text-slate-900');
                 mainContent.classList.remove('bg-slate-900');
@@ -773,11 +679,10 @@
                     th.classList.remove('bg-slate-900', 'text-slate-400');
                     th.classList.add('bg-slate-200', 'text-slate-800');
                 });
-                [themeBtn, syncBtn, backupExpBtn, backupImpBtn].forEach(btn => {
-                    if (!btn) return;
-                    btn.classList.remove('bg-slate-900', 'border-slate-700', 'text-slate-200');
-                    btn.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-800');
-                });
+                themeBtn.classList.remove('bg-slate-900', 'border-slate-700', 'text-slate-200');
+                themeBtn.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-800');
+                syncBtn.classList.remove('bg-slate-900', 'border-slate-700', 'text-slate-200');
+                syncBtn.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-800');
                 icon.className = 'fa-solid fa-sun text-amber-500';
                 text.innerText = 'Modo Escuro';
             } else {
@@ -811,39 +716,37 @@
                     th.classList.remove('bg-slate-200', 'text-slate-800');
                     th.classList.add('bg-slate-900', 'text-slate-400');
                 });
-                [themeBtn, syncBtn, backupExpBtn, backupImpBtn].forEach(btn => {
-                    if (!btn) return;
-                    btn.classList.remove('bg-slate-100', 'border-slate-300', 'text-slate-800');
-                    btn.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-200');
-                });
+                themeBtn.classList.remove('bg-slate-100', 'border-slate-300', 'text-slate-800');
+                themeBtn.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-200');
+                syncBtn.classList.remove('bg-slate-100', 'border-slate-300', 'text-slate-800');
+                syncBtn.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-200');
                 icon.className = 'fa-solid fa-moon text-amber-400';
                 text.innerText = 'Modo Claro';
             }
-
-            atualizarTemaGraficos(isLight);
-        }
-
-        function toggleTheme() {
-            const isCurrentlyDark = document.getElementById('app-body').classList.contains('bg-slate-900');
-            aplicarTema(isCurrentlyDark ? 'light' : 'dark');
+            const tema = body.classList.contains("bg-slate-100") ? "claro" : "escuro";
+            try { localStorage.setItem("mobi-tema", tema); } catch {}
+            atualizarTemaGraficos();
         }
 
         function switchTab(tabId, evt) {
-            document.querySelectorAll('main section').forEach(sec => sec.classList.add('hidden'));
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-            
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-emerald-500/10', 'text-emerald-500', 'border', 'border-emerald-500/30');
-                btn.classList.add('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-slate-200');
-            });
-            
-            if (evt && evt.currentTarget) {
-                evt.currentTarget.classList.remove('text-slate-400', 'hover:bg-slate-800/50', 'hover:text-slate-200');
-                evt.currentTarget.classList.add('bg-emerald-500/10', 'text-emerald-500', 'border', 'border-emerald-500/30');
+            if (!Object.hasOwn(titles, tabId)) tabId = 'executivo';
+            if (evt) {
+                evt.preventDefault();
+                if (location.hash !== '#' + tabId) history.pushState(null, '', '#' + tabId);
             }
-            
-            document.getElementById('page-title').innerText = titles[tabId];
-            if (window.innerWidth < 768) toggleSidebar();
+            document.querySelectorAll('main section[id^="tab-"]').forEach(section => {
+                section.classList.toggle('hidden', section.id !== 'tab-' + tabId);
+            });
+            document.querySelectorAll('.nav-btn').forEach(button => {
+                const selected = button.getAttribute('href') === '#' + tabId;
+                button.classList.remove('bg-emerald-500/10', 'text-emerald-500', 'border', 'border-emerald-500/30');
+                button.classList.toggle('is-current', selected);
+                if (selected) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+            document.getElementById('page-title').textContent = titles[tabId];
+            document.getElementById('main-content').scrollTop = 0;
+            if (innerWidth < 768 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) toggleSidebar();
         }
 
         function popularSelects() {
@@ -853,36 +756,33 @@
 
             let optV = '';
             veiculosDisponiveis.forEach(v => {
-                optV += `<option value="${v.placa}">${v.placa} (${v.modelo})</option>`;
+                optV += `<option value="${html(v.placa)}">${html(v.placa)} (${html(v.modelo)})</option>`;
             });
-            if(selectV1) selectV1.innerHTML = optV;
-            if(selectV2) selectV2.innerHTML = optV;
+            if (selectV1) selectV1.innerHTML = optV;
+            if (selectV2) selectV2.innerHTML = optV;
 
             let optM = '';
             motoristas.forEach(m => {
-                optM += `<option value="${m.nome}">${m.nome}</option>`;
+                optM += `<option value="${html(m.nome)}">${html(m.nome)}</option>`;
             });
-            if(selectM) selectM.innerHTML = optM;
+            if (selectM) selectM.innerHTML = optM;
 
             let htmlVeiculos = '';
             veiculosDisponiveis.forEach((v, idx) => {
                 htmlVeiculos += `
                     <tr>
-                        <td class="p-3 font-semibold text-emerald-400">${v.placa}</td>
-                        <td class="p-3">${v.modelo}</td>
-                        <td class="p-3">${v.kmBase.toLocaleString('pt-BR')} km</td>
-                        <td class="p-3 text-right space-x-2 whitespace-nowrap">
+                        <td class="p-3 font-semibold text-emerald-400">${html(v.placa)}</td>
+                        <td class="p-3">${html(v.modelo)}</td>
+                        <td class="p-3">${(v.kmBase ?? 0).toLocaleString('pt-BR')} km</td>
+                        <td class="p-3 text-right">
                             <button type="button" onclick="editarVeiculo(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
                                 <i class="fa-solid fa-pen"></i> Editar
-                            </button>
-                            <button type="button" onclick="excluirVeiculo(${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
-                                <i class="fa-solid fa-trash"></i> Excluir
                             </button>
                         </td>
                     </tr>
                 `;
             });
-            if(document.getElementById('tabela-veiculos')) {
+            if (document.getElementById('tabela-veiculos')) {
                 document.getElementById('tabela-veiculos').innerHTML = htmlVeiculos;
             }
 
@@ -890,22 +790,19 @@
             motoristas.forEach((m, idx) => {
                 htmlMotoristas += `
                     <tr>
-                        <td class="p-3 font-semibold text-emerald-400">${m.nome}</td>
-                        <td class="p-3">${m.cnh}</td>
-                        <td class="p-3">${m.telefone}</td>
+                        <td class="p-3 font-semibold text-emerald-400">${html(m.nome)}</td>
+                        <td class="p-3">${html(m.cnh)}</td>
+                        <td class="p-3">${html(m.telefone)}</td>
                         <td class="p-3 font-bold">R$ ${(m.meta || 0).toFixed(2)}</td>
-                        <td class="p-3 text-right space-x-2 whitespace-nowrap">
+                        <td class="p-3 text-right">
                             <button type="button" onclick="editarMotorista(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
                                 <i class="fa-solid fa-pen"></i> Editar
-                            </button>
-                            <button type="button" onclick="excluirMotorista(${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
-                                <i class="fa-solid fa-trash"></i> Excluir
                             </button>
                         </td>
                     </tr>
                 `;
             });
-            if(document.getElementById('tabela-motoristas')) {
+            if (document.getElementById('tabela-motoristas')) {
                 document.getElementById('tabela-motoristas').innerHTML = htmlMotoristas;
             }
         }
@@ -913,44 +810,30 @@
         function editarVeiculo(idx) {
             const v = veiculosDisponiveis[idx];
             if (!v) return;
-            setCadastroVisivel('veiculo', true);
             document.getElementById('v-edit-index').value = idx;
             document.getElementById('v-placa').value = v.placa;
             document.getElementById('v-modelo').value = v.modelo;
             document.getElementById('v-kmbase').value = v.kmBase;
             document.getElementById('titulo-form-veiculo').innerText = `Editando Veículo: ${v.placa}`;
             document.getElementById('btn-salvar-veiculo').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar-veiculo').classList.remove('hidden');
             document.getElementById('v-placa').focus();
         }
 
         function cancelarEdicaoVeiculo() {
             document.getElementById('v-edit-index').value = '';
             document.getElementById('form-veiculo').reset();
-            document.getElementById('titulo-form-veiculo').innerText = 'Veículos';
+            document.getElementById('titulo-form-veiculo').innerText = 'Cadastro de Veículos';
             document.getElementById('btn-salvar-veiculo').innerText = 'Cadastrar Veículo';
-            setCadastroVisivel('veiculo', false);
+            document.getElementById('btn-cancelar-veiculo').classList.add('hidden');
         }
 
-        function excluirVeiculo(idx) {
-            const v = veiculosDisponiveis[idx];
-            if (!v) return;
-            const emUso = lancamentos.some(l => l.veiculo === v.placa) || manutencoes.some(m => m.veiculo === v.placa);
-            if (emUso) {
-                alert(`Não é possível excluir ${v.placa}: existem lançamentos ou manutenções vinculados a este veículo.`);
-                return;
-            }
-            if (!confirm(`Excluir veículo ${v.placa} (${v.modelo})?`)) return;
-            veiculosDisponiveis.splice(idx, 1);
-            salvarLocal();
-            enviarParaPlanilha();
-            cancelarEdicaoVeiculo();
-            popularSelects();
-            atualizarKmInicial();
-            atualizarKmManutencao();
-        }
-
-        function adicionarVeiculo(e) {
+        async function adicionarVeiculo(e) {
             e.preventDefault();
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const editIdx = document.getElementById('v-edit-index').value;
             const placa = document.getElementById('v-placa').value.trim().toUpperCase();
             const modelo = document.getElementById('v-modelo').value.trim();
@@ -960,7 +843,7 @@
                 const idx = parseInt(editIdx, 10);
                 const placaAntiga = veiculosDisponiveis[idx].placa;
                 if (veiculosDisponiveis.some((v, i) => i !== idx && v.placa === placa)) {
-                    alert('Já existe outro veículo cadastrado com esta placa!');
+                    informarPlanilha('Já existe outro veículo cadastrado com esta placa!', true);
                     return;
                 }
                 veiculosDisponiveis[idx] = { placa, modelo, kmBase };
@@ -971,37 +854,44 @@
                     manutencoes.forEach(item => {
                         if (item.veiculo === placaAntiga) item.veiculo = placa;
                     });
+
+
                 }
-                salvarLocal();
-                enviarParaPlanilha();
+
+                await gravarPlanilha();
                 cancelarEdicaoVeiculo();
                 popularSelects();
                 atualizarKmInicial();
                 atualizarKmManutencao();
                 atualizarPainel();
-                alert('Veículo atualizado e salvo na planilha!');
+                informarPlanilha('Veículo atualizado com sucesso!');
                 return;
             }
 
-            if(veiculosDisponiveis.some(v => v.placa === placa)) {
-                alert('Já existe um veículo cadastrado com esta placa!');
+            if (veiculosDisponiveis.some(v => v.placa === placa)) {
+                informarPlanilha('Já existe um veículo cadastrado com esta placa!', true);
                 return;
             }
 
             veiculosDisponiveis.push({ placa, modelo, kmBase });
-            salvarLocal();
-            enviarParaPlanilha();
-            cancelarEdicaoVeiculo();
+            await gravarPlanilha();
+
+            document.getElementById('form-veiculo').reset();
             popularSelects();
             atualizarKmInicial();
             atualizarKmManutencao();
-            alert('Veículo cadastrado e salvo na planilha!');
+            informarPlanilha('Veículo cadastrado com sucesso!');
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
         function editarMotorista(idx) {
             const m = motoristas[idx];
             if (!m) return;
-            setCadastroVisivel('motorista', true);
             document.getElementById('m-edit-index').value = idx;
             document.getElementById('m-nome').value = m.nome;
             document.getElementById('m-cnh').value = m.cnh === '-' ? '' : m.cnh;
@@ -1009,35 +899,24 @@
             document.getElementById('m-meta').value = m.meta || 0;
             document.getElementById('titulo-form-motorista').innerText = `Editando Motorista: ${m.nome}`;
             document.getElementById('btn-salvar-motorista').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar-motorista').classList.remove('hidden');
             document.getElementById('m-nome').focus();
         }
 
         function cancelarEdicaoMotorista() {
             document.getElementById('m-edit-index').value = '';
             document.getElementById('form-motorista').reset();
-            document.getElementById('titulo-form-motorista').innerText = 'Motoristas';
+            document.getElementById('titulo-form-motorista').innerText = 'Cadastro de Motoristas';
             document.getElementById('btn-salvar-motorista').innerText = 'Cadastrar Motorista';
-            setCadastroVisivel('motorista', false);
+            document.getElementById('btn-cancelar-motorista').classList.add('hidden');
         }
 
-        function excluirMotorista(idx) {
-            const m = motoristas[idx];
-            if (!m) return;
-            if (lancamentos.some(l => l.motorista === m.nome)) {
-                alert(`Não é possível excluir ${m.nome}: existem lançamentos vinculados a este motorista.`);
-                return;
-            }
-            if (!confirm(`Excluir motorista ${m.nome}?`)) return;
-            motoristas.splice(idx, 1);
-            salvarLocal();
-            enviarParaPlanilha();
-            cancelarEdicaoMotorista();
-            popularSelects();
-            atualizarPainel();
-        }
-
-        function adicionarMotorista(e) {
+        async function adicionarMotorista(e) {
             e.preventDefault();
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const editIdx = document.getElementById('m-edit-index').value;
             const nome = document.getElementById('m-nome').value.trim();
             const cnh = document.getElementById('m-cnh').value.trim();
@@ -1052,28 +931,29 @@
                     lancamentos.forEach(item => {
                         if (item.motorista === nomeAntigo) item.motorista = nome;
                     });
+
                 }
-                salvarLocal();
-                enviarParaPlanilha();
+
+                await gravarPlanilha();
                 cancelarEdicaoMotorista();
                 popularSelects();
                 atualizarPainel();
-                alert('Motorista atualizado e salvo na planilha!');
-                return;
-            }
-
-            if (motoristas.some(m => m.nome.toLowerCase() === nome.toLowerCase())) {
-                alert('Já existe um motorista cadastrado com este nome!');
+                informarPlanilha('Motorista atualizado com sucesso!');
                 return;
             }
 
             motoristas.push({ nome, cnh, telefone, meta });
-            salvarLocal();
-            enviarParaPlanilha();
-            cancelarEdicaoMotorista();
+            await gravarPlanilha();
+
+            document.getElementById('form-motorista').reset();
             popularSelects();
-            atualizarPainel();
-            alert('Motorista cadastrado e salvo na planilha!');
+            informarPlanilha('Motorista cadastrado com sucesso!');
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
         function obterUltimoKmVeiculo(placa) {
@@ -1082,15 +962,15 @@
 
             lancamentos.forEach(item => {
                 if (item.veiculo === placa) {
-                    const kmFim = parseFloat(item.kmFinal) || 0;
-                    if (kmFim > ultimoKm) ultimoKm = kmFim;
+                    const kmFim = parseOptionalNumber(item.kmFinal);
+                    if (kmFim !== null && kmFim > ultimoKm) ultimoKm = kmFim;
                 }
             });
 
             manutencoes.forEach(item => {
                 if (item.veiculo === placa) {
-                    const kmMan = parseFloat(item.kmManutencao) || 0;
-                    if (kmMan > ultimoKm) ultimoKm = kmMan;
+                    const kmMan = parseOptionalNumber(item.kmManutencao);
+                    if (kmMan !== null && kmMan > ultimoKm) ultimoKm = kmMan;
                 }
             });
 
@@ -1123,42 +1003,73 @@
 
         function atualizarProximaManutencaoAuto() {
             const proxInput = document.getElementById('man-prox-km');
+            const tipo = document.getElementById('man-tipo')?.value || 'Preventiva';
             const kmAtual = parseFloat(document.getElementById('man-km').value) || 0;
             if (!proxInput) return;
 
-            if (proxInput.dataset.auto === 'true' || !proxInput.value) {
-                proxInput.dataset.auto = 'true';
-                proxInput.value = kmAtual > 0 ? kmAtual + 10000 : '';
+            const geraAlertaKm = (tipo === 'Preventiva' || tipo === 'Preditiva / Inspeção');
+
+            if (proxInput.dataset.auto === 'true') {
+                if (geraAlertaKm && kmAtual > 0) {
+                    proxInput.value = kmAtual + 10000;
+                } else {
+                    proxInput.value = '';
+                }
             }
         }
 
+        function getBadgeTipoManutencao(tipo) {
+            const mapaCores = {
+                'Preventiva': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',
+                'Corretiva': 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+                'Preditiva / Inspeção': 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+                'Pneus / Borracharia': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+                'Estética / Documentação': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            };
+            const label = tipo || 'Não informado';
+            const estilo = Object.hasOwn(mapaCores, label) ? mapaCores[label] : 'bg-slate-800 text-slate-300 border-slate-700';
+            return `<span class="text-xs px-2.5 py-1 rounded-full border font-semibold whitespace-nowrap ${estilo}">${html(label)}</span>`;
+        }
+
         function calcularKmRodados() {
-            const ini = parseFloat(document.getElementById('l-km-inicial').value) || 0;
-            const fim = parseFloat(document.getElementById('l-km-final').value) || 0;
-            const total = fim >= ini ? fim - ini : 0;
-            document.getElementById('l-km-total').value = total + ' km';
+            const ini = parseOptionalNumber(document.getElementById('l-km-inicial').value);
+            const fim = parseOptionalNumber(document.getElementById('l-km-final').value);
+            const totalInput = document.getElementById('l-km-total');
+
+            if (ini === null || fim === null) {
+                totalInput.value = SEM_DADOS;
+                return;
+            }
+            if (fim < ini) {
+                totalInput.value = SEM_DADOS;
+                return;
+            }
+            totalInput.value = `${(fim - ini).toLocaleString('pt-BR')} km`;
         }
 
         function editarLancamento(idx) {
             const item = lancamentos[idx];
             if (!item) return;
 
-            setCadastroVisivel('lancamento', true);
             document.getElementById('l-edit-index').value = idx;
             document.getElementById('l-data').value = item.data || '';
             document.getElementById('l-veiculo').value = item.veiculo;
             document.getElementById('l-motorista').value = item.motorista;
-            document.getElementById('l-km-inicial').value = item.kmInicial;
-            document.getElementById('l-km-final').value = item.kmFinal;
+            document.getElementById('l-km-inicial').value = item.kmInicial ?? '';
+            document.getElementById('l-km-final').value = item.kmFinal ?? '';
             document.getElementById('l-tipo-combustivel').value = item.tipoCombustivel || 'GNV';
-            document.getElementById('l-combustivel').value = item.combustivel;
-            document.getElementById('l-receita').value = item.receita;
-            document.getElementById('l-despesa').value = item.despesa;
+            document.getElementById('l-combustivel').value = item.combustivel ?? '';
+            document.getElementById('l-receita').value = item.receita ?? '';
+            document.getElementById('l-despesa').value = item.despesa ?? '';
+            document.getElementById('l-pedagio').value = item.pedagio ?? '';
+            document.getElementById('l-rota').value = item.rota || '';
+            document.getElementById('l-observacoes').value = item.observacoes || '';
 
             calcularKmRodados();
 
-            document.getElementById('titulo-form-lancamento').innerText = `Editando Lançamento (${item.data || ''} - ${item.veiculo})`;
+            document.getElementById('titulo-form-lancamento').innerText = `Editando Lançamento (${item.data || SEM_DADOS} - ${item.veiculo})`;
             document.getElementById('btn-salvar-lancamento').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar-lancamento').classList.remove('hidden');
             document.getElementById('form-lancamento').scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -1166,22 +1077,26 @@
             document.getElementById('l-edit-index').value = '';
             document.getElementById('form-lancamento').reset();
             document.getElementById('l-data').valueAsDate = new Date();
-            document.getElementById('titulo-form-lancamento').innerText = 'Lançamentos Diários';
+            document.getElementById('titulo-form-lancamento').innerText = 'Novo Lançamento Diário';
             document.getElementById('btn-salvar-lancamento').innerText = 'Salvar Lançamento';
-            setCadastroVisivel('lancamento', false);
+            document.getElementById('btn-cancelar-lancamento').classList.add('hidden');
             atualizarKmInicial();
         }
 
-        function excluirLancamento(idx) {
+        async function excluirLancamento(idx) {
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const item = lancamentos[idx];
             if (!item) return;
 
-            const confirmado = confirm(`Excluir lançamento de ${item.data || '-'} (${item.veiculo} - ${item.motorista})?`);
+            const confirmado = await confirmarExclusao(`Excluir lançamento de ${item.data || SEM_DADOS} (${item.veiculo} - ${item.motorista})?`);
             if (!confirmado) return;
 
             lancamentos.splice(idx, 1);
-            salvarLocal();
-            enviarParaPlanilha();
+            await gravarPlanilha({aba:"Lancamentos",indice:idx});
+
 
             const editIdx = document.getElementById('l-edit-index').value;
             if (editIdx !== '') {
@@ -1197,66 +1112,92 @@
             }
 
             atualizarPainel();
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
-        function adicionarLancamento(e) {
+        async function adicionarLancamento(e) {
             e.preventDefault();
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const editIdx = document.getElementById('l-edit-index').value;
-            const ini = parseFloat(document.getElementById('l-km-inicial').value) || 0;
-            const fim = parseFloat(document.getElementById('l-km-final').value) || 0;
+            const ini = parseOptionalNumber(document.getElementById('l-km-inicial').value);
+            const fim = parseOptionalNumber(document.getElementById('l-km-final').value);
 
-            if (fim <= ini) {
-                alert(`O KM Final (${fim}) deve ser maior que o KM Inicial (${ini}).`);
-                document.getElementById('l-km-final').focus();
+            if (ini !== null && fim !== null && fim < ini) {
+                informarPlanilha('KM Final não pode ser menor que o KM Inicial.', true);
                 return;
             }
 
-            const km = fim - ini;
+            const kmCalculado = (ini !== null && fim !== null) ? (fim - ini) : null;
 
             const novoRegistro = {
-                data: document.getElementById('l-data').value,
+                data: document.getElementById('l-data').value || null,
                 veiculo: document.getElementById('l-veiculo').value,
                 motorista: document.getElementById('l-motorista').value,
-                kmInicial: ini, 
-                kmFinal: fim, 
-                km: km,
+                kmInicial: ini,
+                kmFinal: fim,
+                km: kmCalculado,
                 tipoCombustivel: document.getElementById('l-tipo-combustivel').value,
-                combustivel: parseFloat(document.getElementById('l-combustivel').value) || 0,
-                receita: parseFloat(document.getElementById('l-receita').value) || 0,
-                despesa: parseFloat(document.getElementById('l-despesa').value) || 0
+                combustivel: parseOptionalNumber(document.getElementById('l-combustivel').value),
+                receita: parseOptionalNumber(document.getElementById('l-receita').value),
+                despesa: parseOptionalNumber(document.getElementById('l-despesa').value),
+                pedagio: parseOptionalNumber(document.getElementById('l-pedagio').value),
+                rota: document.getElementById('l-rota').value.trim() || null,
+                observacoes: document.getElementById('l-observacoes').value.trim() || null
             };
 
             if (editIdx !== '') {
                 const idx = parseInt(editIdx, 10);
                 lancamentos[idx] = novoRegistro;
-                salvarLocal();
-                enviarParaPlanilha();
+
+                await gravarPlanilha();
                 cancelarEdicaoLancamento();
                 atualizarKmManutencao();
                 atualizarPainel();
-                alert('Lançamento atualizado e salvo na planilha!');
+                informarPlanilha('Lançamento atualizado com sucesso!');
                 return;
             }
 
             lancamentos.push(novoRegistro);
-            salvarLocal();
-            enviarParaPlanilha();
-            cancelarEdicaoLancamento();
+            await gravarPlanilha();
+
+            document.getElementById('form-lancamento').reset();
+            document.getElementById('l-data').valueAsDate = new Date();
+            atualizarKmInicial();
             atualizarKmManutencao();
             atualizarPainel();
-            alert('Lançamento salvo na planilha!');
+            informarPlanilha('Lançamento salvo com sucesso!');
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
-        function salvarManutencao(e) {
+        async function salvarManutencao(e) {
             e.preventDefault();
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const editIdx = document.getElementById('man-edit-index').value;
             const kmMan = parseFloat(document.getElementById('man-km').value) || 0;
+            const tipo = document.getElementById('man-tipo').value;
             const proxInput = document.getElementById('man-prox-km');
-            const proxKm = parseFloat(proxInput.value) || (kmMan > 0 ? kmMan + 10000 : 0);
+            const proxKm = parseOptionalNumber(proxInput.value) || 0;
 
             const registro = {
                 data: document.getElementById('man-data').value,
                 veiculo: document.getElementById('man-veiculo').value,
+                tipo: tipo,
                 kmManutencao: kmMan,
                 servico: document.getElementById('man-servico').value.trim(),
                 oficina: document.getElementById('man-oficina').value.trim(),
@@ -1267,43 +1208,50 @@
 
             if (editIdx !== '') {
                 manutencoes[parseInt(editIdx, 10)] = registro;
-                salvarLocal();
-                enviarParaPlanilha();
+
+                await gravarPlanilha();
                 cancelarEdicaoManutencao();
                 atualizarKmInicial();
                 atualizarKmManutencao();
                 atualizarPainel();
-                alert('Manutenção atualizada e salva na planilha!');
+                informarPlanilha('Manutenção atualizada!');
                 return;
             }
 
             manutencoes.push(registro);
-            salvarLocal();
-            enviarParaPlanilha();
+            await gravarPlanilha();
+
             cancelarEdicaoManutencao();
             atualizarKmInicial();
             atualizarKmManutencao();
             atualizarPainel();
-            alert('Manutenção registrada e salva na planilha!');
+            informarPlanilha('Manutenção registrada!');
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
         function editarManutencao(idx) {
             const item = manutencoes[idx];
             if (!item) return;
-            setCadastroVisivel('manutencao', true);
             const proxInput = document.getElementById('man-prox-km');
             document.getElementById('man-edit-index').value = idx;
             document.getElementById('man-data').value = item.data || '';
             document.getElementById('man-veiculo').value = item.veiculo;
+            document.getElementById('man-tipo').value = item.tipo || 'Preventiva';
             document.getElementById('man-km').value = item.kmManutencao || '';
             document.getElementById('man-servico').value = item.servico;
             document.getElementById('man-oficina').value = item.oficina;
             document.getElementById('man-valor').value = item.valor;
-            proxInput.value = item.proxKm || '';
+            proxInput.value = item.proxKm > 0 ? item.proxKm : '';
             proxInput.dataset.auto = 'false';
             document.getElementById('man-prox-data').value = item.proxData || '';
             document.getElementById('titulo-form-manutencao').innerText = `Editando Manutenção (${item.veiculo})`;
             document.getElementById('btn-salvar-manutencao').innerText = 'Salvar Alterações';
+            document.getElementById('btn-cancelar-manutencao').classList.remove('hidden');
             document.getElementById('form-manutencao').scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -1312,20 +1260,25 @@
             document.getElementById('man-edit-index').value = '';
             document.getElementById('form-manutencao').reset();
             document.getElementById('man-data').valueAsDate = new Date();
+            document.getElementById('man-tipo').value = 'Preventiva';
             if (proxInput) proxInput.dataset.auto = 'true';
-            document.getElementById('titulo-form-manutencao').innerText = 'Manutenções';
+            document.getElementById('titulo-form-manutencao').innerText = 'Registrar Manutenção';
             document.getElementById('btn-salvar-manutencao').innerText = 'Registrar Manutenção';
-            setCadastroVisivel('manutencao', false);
+            document.getElementById('btn-cancelar-manutencao').classList.add('hidden');
             atualizarKmManutencao();
         }
 
-        function excluirManutencao(idx) {
+        async function excluirManutencao(idx) {
+            if (!planilhaRev || planilhaOcupada) return;
+            const anterior = structuredClone(dadosPlanilha());
+            planilhaOcupada = true;
+            try {
             const item = manutencoes[idx];
             if (!item) return;
-            if (!confirm(`Excluir manutenção "${item.servico}" do veículo ${item.veiculo}?`)) return;
+            if (!await confirmarExclusao(`Excluir manutenção "${item.servico}" do veículo ${item.veiculo}?`)) return;
             manutencoes.splice(idx, 1);
-            salvarLocal();
-            enviarParaPlanilha();
+            await gravarPlanilha({aba:"Manutencoes",indice:idx});
+
             const editIdx = document.getElementById('man-edit-index').value;
             if (editIdx !== '') {
                 const parsed = parseInt(editIdx, 10);
@@ -1335,6 +1288,12 @@
             atualizarKmInicial();
             atualizarKmManutencao();
             atualizarPainel();
+            } catch (error) {
+                aplicarDados(anterior);
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
         function renderizarManutencoesEAlertas() {
@@ -1342,7 +1301,7 @@
             const alertasBoxMan = document.getElementById('alertas-manutencao');
             const alertasBoxExec = document.getElementById('alertas-executivo');
 
-            const kmAtualPorVeiculo = {};
+            const kmAtualPorVeiculo = Object.create(null);
             veiculosDisponiveis.forEach(v => {
                 kmAtualPorVeiculo[v.placa] = obterUltimoKmVeiculo(v.placa);
             });
@@ -1352,17 +1311,16 @@
             const alertas = [];
             let htmlMan = '';
 
-            const manOrdenadas = manutencoes
-                .map((m, idx) => ({ m, idx }))
-                .sort((a, b) => (b.m.data || '').localeCompare(a.m.data || ''));
-
-            manOrdenadas.forEach(({ m, idx }) => {
+            manutencoes.forEach((m, idx) => {
                 const kmAtual = kmAtualPorVeiculo[m.veiculo] || 0;
                 const kmMan = m.kmManutencao || 0;
                 const proxKm = m.proxKm || 0;
                 const proxData = m.proxData || '';
+                const temAlertaConfigurado = proxKm > 0 || Boolean(proxData);
 
-                let statusBadge = '<span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Em dia</span>';
+                let statusBadge = temAlertaConfigurado
+                    ? '<span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400">Em dia</span>'
+                    : '<span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Pontual</span>';
                 let motivoAlerta = '';
                 const faltamPartes = [];
 
@@ -1405,19 +1363,20 @@
                 const resumoProx = [
                     proxKm > 0 ? `${proxKm.toLocaleString('pt-BR')} km` : null,
                     proxData || null
-                ].filter(Boolean).join(' | ') || '-';
+                ].filter(Boolean).join(' | ');
 
-                const faltamTempoReal = faltamPartes.length > 0 ? faltamPartes.join(' • ') : '-';
+                const faltamTempoReal = faltamPartes.length > 0 ? faltamPartes.join(' • ') : `<span class="text-slate-500 italic">—</span>`;
 
                 htmlMan += `
                     <tr>
-                        <td class="p-3">${m.data || '-'}</td>
-                        <td class="p-3 font-semibold text-emerald-400">${m.veiculo}</td>
-                        <td class="p-3 font-bold">${kmMan > 0 ? `${kmMan.toLocaleString('pt-BR')} km` : '-'}</td>
-                        <td class="p-3">${m.servico}</td>
-                        <td class="p-3">${m.oficina}</td>
+                        <td class="p-3">${html(m.data || SEM_DADOS)}</td>
+                        <td class="p-3 font-semibold text-emerald-400">${html(m.veiculo)}</td>
+                        <td class="p-3">${getBadgeTipoManutencao(m.tipo)}</td>
+                        <td class="p-3 font-bold">${kmMan > 0 ? `${kmMan.toLocaleString('pt-BR')} km` : SEM_DADOS}</td>
+                        <td class="p-3">${html(m.servico)}</td>
+                        <td class="p-3">${html(m.oficina)}</td>
                         <td class="p-3 text-rose-400 font-bold">R$ ${(m.valor || 0).toFixed(2)}</td>
-                        <td class="p-3">${resumoProx} ${statusBadge}</td>
+                        <td class="p-3">${resumoProx ? `${html(resumoProx)} ` : ''}${statusBadge}</td>
                         <td class="p-3">${faltamTempoReal}</td>
                         <td class="p-3 text-right space-x-2 whitespace-nowrap">
                             <button type="button" onclick="editarManutencao(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
@@ -1436,7 +1395,7 @@
             const htmlAlertas = alertas.map(txt => `
                 <div class="bg-amber-500/10 border border-amber-500/40 text-amber-300 px-4 py-3 rounded-xl text-sm flex items-center gap-2.5">
                     <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
-                    <span>${txt}</span>
+                    <span>${html(txt)}</span>
                 </div>
             `).join('');
 
@@ -1454,45 +1413,54 @@
 
         function atualizarPainel() {
             let totalRec = 0, totalDesp = 0, totalKm = 0;
-            let agrupado = {};
-            let porMotorista = {};
-
-            lancamentos.forEach((item) => {
-                totalRec += item.receita;
-                let despTot = item.despesa + (item.combustivel || 0);
-                totalDesp += despTot;
-                totalKm += item.km;
-
-                if (!agrupado[item.veiculo]) agrupado[item.veiculo] = { km: 0, receita: 0, combustivel: 0, despesa: 0, manutencao: 0 };
-                agrupado[item.veiculo].km += item.km;
-                agrupado[item.veiculo].receita += item.receita;
-                agrupado[item.veiculo].combustivel += (item.combustivel || 0);
-                agrupado[item.veiculo].despesa += item.despesa;
-
-                if (!porMotorista[item.motorista]) porMotorista[item.motorista] = { km: 0, receita: 0, combustivel: 0 };
-                porMotorista[item.motorista].km += item.km;
-                porMotorista[item.motorista].receita += item.receita;
-                porMotorista[item.motorista].combustivel += (item.combustivel || 0);
-            });
-
-            const lancOrdenados = lancamentos
-                .map((item, idx) => ({ item, idx }))
-                .sort((a, b) => (b.item.data || '').localeCompare(a.item.data || '') || b.idx - a.idx);
-
+            let temKmRegistrado = false;
+            const agrupado = Object.create(null);
             let htmlHistorico = '';
-            lancOrdenados.forEach(({ item, idx }) => {
-                let custoPorKm = item.km > 0 ? (item.combustivel / item.km) : 0;
-                let receitaPorKm = item.km > 0 ? (item.receita / item.km) : 0;
+
+            lancamentos.forEach((item, idx) => {
+                const recVal = parseOptionalNumber(item.receita);
+                const combVal = parseOptionalNumber(item.combustivel);
+                const despVal = parseOptionalNumber(item.despesa);
+                const pedagioVal = parseOptionalNumber(item.pedagio);
+                const kmItem = calcularKmItem(item);
+
+                totalRec += (recVal || 0);
+                const despTot = (despVal || 0) + (combVal || 0) + (pedagioVal || 0);
+                totalDesp += despTot;
+
+                if (!agrupado[item.veiculo]) {
+                    agrupado[item.veiculo] = { km: 0, temKm: false, receita: 0, combustivel: 0, despesa: 0, manutencao: 0 };
+                }
+
+                if (kmItem !== null) {
+                    totalKm += kmItem;
+                    temKmRegistrado = true;
+                    agrupado[item.veiculo].km += kmItem;
+                    agrupado[item.veiculo].temKm = true;
+                }
+
+                agrupado[item.veiculo].receita += (recVal || 0);
+                agrupado[item.veiculo].combustivel += (combVal || 0);
+                agrupado[item.veiculo].despesa += ((despVal || 0) + (pedagioVal || 0));
+
+                const custoPorKm = (kmItem !== null && kmItem > 0 && combVal !== null) ? (combVal / kmItem) : null;
+                const receitaPorKm = (kmItem !== null && kmItem > 0 && recVal !== null) ? (recVal / kmItem) : null;
+
+                const obsBadge = item.observacoes
+                    ? `<div class="text-xs text-slate-400 mt-0.5"><i class="fa-regular fa-comment-dots mr-1 text-emerald-400"></i>${html(item.observacoes)}</div>`
+                    : `<div class="text-xs text-amber-400/80 italic mt-0.5">Obs: ${SEM_DADOS}</div>`;
 
                 htmlHistorico += `
                     <tr>
-                        <td class="p-3">${item.data || '-'}</td>
-                        <td class="p-3 font-medium">${item.motorista}</td>
-                        <td class="p-3 font-semibold text-emerald-400">${item.veiculo}</td>
-                        <td class="p-3 font-bold">${item.km.toLocaleString('pt-BR')} km</td>
-                        <td class="p-3 text-amber-500 font-bold">R$ ${item.combustivel.toFixed(2)} <span class="text-xs font-normal opacity-75">(${item.tipoCombustivel || 'GNV'})</span></td>
-                        <td class="p-3 text-rose-400 font-bold">R$ ${custoPorKm.toFixed(2)} / km</td>
-                        <td class="p-3 text-cyan-400 font-bold">R$ ${receitaPorKm.toFixed(2)} / km</td>
+                        <td class="p-3">${html(item.data || SEM_DADOS)}</td>
+                        <td class="p-3 font-medium">${html(item.motorista || SEM_DADOS)}</td>
+                        <td class="p-3 font-semibold text-emerald-400">${html(item.veiculo || SEM_DADOS)}</td>
+                        <td class="p-3">${item.rota ? html(item.rota) : `<span class="text-amber-400/90 italic">${SEM_DADOS}</span>`}${obsBadge}</td>
+                        <td class="p-3 font-bold">${formatarOuSemDados(kmItem, { sufixo: ' km', decimais: 0 })}</td>
+                        <td class="p-3 text-amber-500 font-bold">${formatarOuSemDados(combVal, { prefixo: 'R$ ', decimais: 2 })}</td>
+                        <td class="p-3 text-slate-300 font-semibold">${formatarOuSemDados(pedagioVal, { prefixo: 'R$ ', decimais: 2 })}</td>
+                        <td class="p-3 text-rose-400 font-bold">${formatarOuSemDados(custoPorKm, { prefixo: 'R$ ', sufixo: ' / km', decimais: 2 })}</td>
+                        <td class="p-3 text-cyan-400 font-bold">${formatarOuSemDados(receitaPorKm, { prefixo: 'R$ ', sufixo: ' / km', decimais: 2 })}</td>
                         <td class="p-3 text-right space-x-2 whitespace-nowrap">
                             <button type="button" onclick="editarLancamento(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
                                 <i class="fa-solid fa-pen"></i> Editar
@@ -1508,88 +1476,70 @@
             manutencoes.forEach(m => {
                 const valMan = parseFloat(m.valor) || 0;
                 totalDesp += valMan;
-                if (!agrupado[m.veiculo]) agrupado[m.veiculo] = { km: 0, receita: 0, combustivel: 0, despesa: 0, manutencao: 0 };
+                if (!agrupado[m.veiculo]) {
+                    agrupado[m.veiculo] = { km: 0, temKm: false, receita: 0, combustivel: 0, despesa: 0, manutencao: 0 };
+                }
                 agrupado[m.veiculo].manutencao += valMan;
             });
 
-            if(document.getElementById('tabela-historico')) {
+            if (document.getElementById('tabela-historico')) {
                 document.getElementById('tabela-historico').innerHTML = htmlHistorico;
             }
 
             renderizarManutencoesEAlertas();
 
-            document.getElementById('kpi-receita').innerText = `R$ ${totalRec.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('kpi-despesa').innerText = `R$ ${totalDesp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('kpi-lucro').innerText = `R$ ${(totalRec - totalDesp).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('kpi-km').innerText = `${totalKm.toLocaleString('pt-BR')} km`;
+            document.getElementById('kpi-receita').innerText = `R$ ${totalRec.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            document.getElementById('kpi-despesa').innerText = `R$ ${totalDesp.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            document.getElementById('kpi-lucro').classList.toggle("valor-negativo", totalRec < totalDesp);
+            document.getElementById('kpi-lucro').innerText = `R$ ${(totalRec - totalDesp).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            document.getElementById('kpi-km').innerHTML = temKmRegistrado
+                ? `${totalKm.toLocaleString('pt-BR')} km`
+                : `<span class="text-amber-400 italic">${SEM_DADOS}</span>`;
 
-            document.getElementById('fin-receita').innerText = `R$ ${totalRec.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('fin-despesa').innerText = `R$ ${totalDesp.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
-            document.getElementById('fin-lucro').innerText = `R$ ${(totalRec - totalDesp).toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+            document.getElementById('fin-receita').innerText = `R$ ${totalRec.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            document.getElementById('fin-despesa').innerText = `R$ ${totalDesp.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+            document.getElementById('fin-lucro').classList.toggle("valor-negativo", totalRec < totalDesp);
+            document.getElementById('fin-lucro').innerText = `R$ ${(totalRec - totalDesp).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
             let htmlFin = '', htmlConsolidado = '';
             for (let v in agrupado) {
-                const despTotalV = agrupado[v].combustivel + agrupado[v].despesa + agrupado[v].manutencao;
-                let lucroV = agrupado[v].receita - despTotalV;
-                let mediaCustoKm = agrupado[v].km > 0 ? (agrupado[v].combustivel / agrupado[v].km) : 0;
-                let mediaRecKm = agrupado[v].km > 0 ? (agrupado[v].receita / agrupado[v].km) : 0;
-                
+                const g = agrupado[v];
+                const despTotalV = g.combustivel + g.despesa + g.manutencao;
+                const lucroV = g.receita - despTotalV;
+                const mediaCustoKm = (g.temKm && g.km > 0) ? (g.combustivel / g.km) : null;
+                const mediaRecKm = (g.temKm && g.km > 0) ? (g.receita / g.km) : null;
+
                 htmlFin += `
                     <tr>
-                        <td class="p-3 font-semibold">${v}</td>
-                        <td class="p-3 text-emerald-500 font-bold">R$ ${agrupado[v].receita.toFixed(2)}</td>
-                        <td class="p-3 text-amber-500 font-bold">R$ ${agrupado[v].combustivel.toFixed(2)}</td>
-                        <td class="p-3 text-rose-500 font-bold">R$ ${(agrupado[v].despesa + agrupado[v].manutencao).toFixed(2)}</td>
-                        <td class="p-3 font-bold">R$ ${lucroV.toFixed(2)}</td>
+                        <td class="p-3 font-semibold">${html(v)}</td>
+                        <td class="p-3 text-emerald-500 font-bold">R$ ${g.receita.toFixed(2)}</td>
+                        <td class="p-3 text-amber-500 font-bold">R$ ${g.combustivel.toFixed(2)}</td>
+                        <td class="p-3 text-rose-500 font-bold">R$ ${(g.despesa + g.manutencao).toFixed(2)}</td>
+                        <td class="p-3 font-bold ${lucroV < 0 ? "valor-negativo" : ""}">R$ ${lucroV.toFixed(2)}</td>
                     </tr>
                 `;
                 htmlConsolidado += `
                     <tr>
-                        <td class="p-3 font-semibold">${v}</td>
-                        <td class="p-3">${agrupado[v].km.toLocaleString('pt-BR')} km</td>
-                        <td class="p-3 text-emerald-500 font-bold">R$ ${agrupado[v].receita.toFixed(2)}</td>
+                        <td class="p-3 font-semibold">${html(v)}</td>
+                        <td class="p-3">${g.temKm ? `${g.km.toLocaleString('pt-BR')} km` : `<span class="text-amber-400 italic">${SEM_DADOS}</span>`}</td>
+                        <td class="p-3 text-emerald-500 font-bold">R$ ${g.receita.toFixed(2)}</td>
                         <td class="p-3 text-rose-500 font-bold">R$ ${despTotalV.toFixed(2)}</td>
-                        <td class="p-3 font-bold">R$ ${lucroV.toFixed(2)}</td>
-                        <td class="p-3 text-rose-400 font-bold">R$ ${mediaCustoKm.toFixed(2)} / km</td>
-                        <td class="p-3 text-cyan-400 font-bold">R$ ${mediaRecKm.toFixed(2)} / km</td>
+                        <td class="p-3 font-bold ${lucroV < 0 ? "valor-negativo" : ""}">R$ ${lucroV.toFixed(2)}</td>
+                        <td class="p-3 text-rose-400 font-bold">${formatarOuSemDados(mediaCustoKm, { prefixo: 'R$ ', sufixo: ' / km', decimais: 2 })}</td>
+                        <td class="p-3 text-cyan-400 font-bold">${formatarOuSemDados(mediaRecKm, { prefixo: 'R$ ', sufixo: ' / km', decimais: 2 })}</td>
                     </tr>
                 `;
             }
-            if(document.getElementById('tabela-financeiro')) document.getElementById('tabela-financeiro').innerHTML = htmlFin;
-            if(document.getElementById('tabela-consolidada')) document.getElementById('tabela-consolidada').innerHTML = htmlConsolidado;
-
-            let htmlMotDesempenho = '';
-            motoristas.forEach(m => {
-                const stats = porMotorista[m.nome] || { km: 0, receita: 0, combustivel: 0 };
-                const meta = parseFloat(m.meta) || 0;
-                let badgeMeta = '<span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">Sem meta</span>';
-                if (meta > 0) {
-                    const pct = (stats.receita / meta) * 100;
-                    badgeMeta = pct >= 100
-                        ? `<span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold">${pct.toFixed(0)}% (Atingida)</span>`
-                        : `<span class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 font-semibold">${pct.toFixed(0)}%</span>`;
-                }
-                htmlMotDesempenho += `
-                    <tr>
-                        <td class="p-3 font-semibold text-emerald-400">${m.nome}</td>
-                        <td class="p-3">${stats.km.toLocaleString('pt-BR')} km</td>
-                        <td class="p-3 text-emerald-500 font-bold">R$ ${stats.receita.toFixed(2)}</td>
-                        <td class="p-3 text-amber-500 font-bold">R$ ${stats.combustivel.toFixed(2)}</td>
-                        <td class="p-3">R$ ${meta.toFixed(2)}</td>
-                        <td class="p-3">${badgeMeta}</td>
-                    </tr>
-                `;
-            });
-            if (document.getElementById('tabela-desempenho-motoristas')) {
-                document.getElementById('tabela-desempenho-motoristas').innerHTML = htmlMotDesempenho;
-            }
+            if (document.getElementById('tabela-financeiro')) document.getElementById('tabela-financeiro').innerHTML = htmlFin;
+            if (document.getElementById('tabela-consolidada')) document.getElementById('tabela-consolidada').innerHTML = htmlConsolidado;
 
             let labelsV = [], dadosV = [], dadosKm = [];
             for (let v in agrupado) {
+                const g = agrupado[v];
                 labelsV.push(v);
-                let valRec = agrupado[v].km > 0 ? (agrupado[v].receita / agrupado[v].km) : 0;
+                const valRec = (g.temKm && g.km > 0) ? (g.receita / g.km) : 0;
                 dadosV.push(parseFloat(valRec.toFixed(2)));
-                dadosKm.push(agrupado[v].km);
+                dadosKm.push(g.temKm ? g.km : 0);
             }
 
             if (chartReceitaKm) {
@@ -1605,89 +1555,106 @@
             }
         }
 
-        function exportarBackup() {
-            const payload = {
-                versao: 1,
-                exportadoEm: new Date().toISOString(),
-                veiculos: veiculosDisponiveis,
-                motoristas: motoristas,
-                lancamentos: lancamentos,
-                manutencoes: manutencoes
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `mobifrota-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+        let planilhaRev = '';
+        let planilhaOcupada = false;
+        function html(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+            })[char]);
         }
-
-        function importarBackup(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    if (!Array.isArray(data.veiculos) || !Array.isArray(data.lancamentos)) {
-                        alert('Arquivo de backup inválido.');
-                        return;
-                    }
-                    if (!confirm('Isso substituirá os dados atuais deste navegador pelos dados do backup. Continuar?')) return;
-                    veiculosDisponiveis = data.veiculos;
-                    motoristas = Array.isArray(data.motoristas) ? data.motoristas : motoristas;
-                    lancamentos = data.lancamentos;
-                    manutencoes = Array.isArray(data.manutencoes) ? data.manutencoes : [];
-
-                    salvarLocal();
-                    enviarParaPlanilha();
-
-                    popularSelects();
-                    atualizarKmInicial();
-                    atualizarKmManutencao();
-                    atualizarPainel();
-                    alert('Backup restaurado e enviado para a planilha!');
-                } catch {
-                    alert('Erro ao ler o arquivo JSON.');
-                } finally {
-                    event.target.value = '';
-                }
-            };
-            reader.readAsText(file);
+        function confirmarExclusao(mensagem) {
+            const dialogo = document.getElementById("confirm-dialog");
+            document.getElementById("confirm-message").textContent = mensagem;
+            dialogo.returnValue = "";
+            return new Promise(resolve => {
+                dialogo.addEventListener("close", () => resolve(dialogo.returnValue === "sim"), { once: true });
+                dialogo.showModal();
+            });
         }
-
+        function informarPlanilha(msg, erro = false) {
+            const status = document.getElementById('sheet-feedback');
+            status.textContent = msg;
+            status.setAttribute('role', erro ? 'alert' : 'status');
+        }
+        function dadosPlanilha() {
+            return {Veiculos:veiculosDisponiveis, Motoristas:motoristas, Lancamentos:lancamentos, Manutencoes:manutencoes};
+        }
+        function aplicarDados(dados) {
+            veiculosDisponiveis = dados.Veiculos;
+            motoristas = dados.Motoristas;
+            lancamentos = dados.Lancamentos;
+            manutencoes = dados.Manutencoes;
+        }
+        async function gravarPlanilha(exclusao = null) {
+            informarPlanilha('Salvando na planilha…');
+            const estado = await api('escrever', { rev: planilhaRev, dados: dadosPlanilha(), exclusao });
+            planilhaRev = estado.rev;
+            aplicarDados(estado.dados);
+            informarPlanilha('Alteração salva na planilha.');
+        }
         async function triggerSync() {
-            const icon = document.getElementById('sync-icon');
-            if (icon) icon.classList.add('fa-spin');
-            await carregarDaPlanilha();
+            if (planilhaOcupada) return;
+            planilhaOcupada = true;
+            informarPlanilha('Consultando a planilha…');
+            try {
+                const estado = await api('ler');
+                if (planilhaRev && planilhaRev !== estado.rev) {
+                    cancelarEdicaoVeiculo();
+                    cancelarEdicaoMotorista();
+                    cancelarEdicaoLancamento();
+                    cancelarEdicaoManutencao();
+                }
+                planilhaRev = estado.rev;
+                aplicarDados(estado.dados);
+                popularSelects();
+                atualizarKmInicial();
+                atualizarKmManutencao();
+                atualizarPainel();
+                informarPlanilha('Dados atualizados da planilha.');
+            } catch (error) {
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
+        }
+
+        function corGrafico() {
+            return document.body.classList.contains("bg-slate-100") ? "#334155" : "#e2e8f0";
+        }
+        function atualizarTemaGraficos() {
+            const cor = corGrafico();
+            for (const grafico of [chartReceitaKm, chartKmVeiculo]) {
+                if (!grafico) continue;
+                for (const eixo of [grafico.options.scales.x, grafico.options.scales.y]) {
+                    eixo.ticks.color = cor;
+                    eixo.grid.color = cor + "22";
+                }
+                grafico.update("none");
+            }
+        }
+
+        window.addEventListener('hashchange', () => switchTab(location.hash.slice(1)));
+        window.addEventListener('DOMContentLoaded', () => {
+            switchTab(location.hash.slice(1));
+            atualizarRelogioTopo();
+            setInterval(atualizarRelogioTopo, 1000);
             popularSelects();
             atualizarKmInicial();
             atualizarKmManutencao();
-            atualizarPainel();
-            if (icon) icon.classList.remove('fa-spin');
-            alert('Sincronizado com a planilha!');
-        }
-
-        window.addEventListener('DOMContentLoaded', async () => {
-            atualizarRelogioTopo();
-            setInterval(atualizarRelogioTopo, 1000);
             document.getElementById('l-data').valueAsDate = new Date();
             document.getElementById('man-data').valueAsDate = new Date();
-            
+
+            if (window.Chart && window.ChartDataLabels) {
             chartReceitaKm = new Chart(document.getElementById('graficoReceitaPorKm').getContext('2d'), {
                 type: 'bar',
                 data: { labels: [], datasets: [{ label: 'R$ / km', data: [], backgroundColor: '#FFC107', borderRadius: 6 }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    layout: { padding: { top: 24 } },
-                    scales: {
-                        x: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
-                        y: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } }
-                    },
+                    layout: { padding: { top: 20, bottom: 12, left: 12, right: 12 } },
+                    scales: { x: { ticks: { maxRotation: 35 } }, y: { beginAtZero: true, grace: "15%" } },
                     plugins: {
                         legend: { display: false },
-                        datalabels: { color: '#e2e8f0', anchor: 'end', align: 'top', formatter: (val) => `R$ ${val.toFixed(2)} / km`, font: { weight: 'bold', size: 12 } }
+                        datalabels: { color: corGrafico, anchor: 'end', align: 'end', clamp: true, formatter: (val) => `R$ ${val.toFixed(2)} / km`, font: { weight: 'bold', size: 12 } }
                     }
                 },
                 plugins: [ChartDataLabels]
@@ -1698,27 +1665,21 @@
                 data: { labels: [], datasets: [{ label: 'KM Rodados', data: [], backgroundColor: '#10B981', borderRadius: 6 }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    layout: { padding: { top: 24 } },
-                    scales: {
-                        x: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } },
-                        y: { ticks: { color: '#e2e8f0' }, grid: { color: 'rgba(148, 163, 184, 0.12)' } }
-                    },
+                    layout: { padding: { top: 20, bottom: 12, left: 12, right: 12 } },
+                    scales: { x: { ticks: { maxRotation: 35 } }, y: { beginAtZero: true, grace: "15%" } },
                     plugins: {
                         legend: { display: false },
-                        datalabels: { color: '#e2e8f0', anchor: 'end', align: 'top', formatter: (val) => `${val.toLocaleString('pt-BR')} km`, font: { weight: 'bold', size: 12 } }
+                        datalabels: { color: corGrafico, anchor: 'end', align: 'end', clamp: true, formatter: (val) => `${val.toLocaleString('pt-BR')} km`, font: { weight: 'bold', size: 12 } }
                     }
                 },
                 plugins: [ChartDataLabels]
             });
 
-            const temaSalvo = localStorage.getItem('mobi_theme') || 'dark';
-            aplicarTema(temaSalvo);
-
-            await carregarDaPlanilha();
-            popularSelects();
-            atualizarKmInicial();
-            atualizarKmManutencao();
-            atualizarPainel();
+            }
+            try { if (localStorage.getItem("mobi-tema") === "claro") toggleTheme(); } catch {}
+            atualizarTemaGraficos();
+            if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+            void iniciarAutenticacao();
         });
     </script>
 </body>
