@@ -41,6 +41,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 #auth-screen label { display: block; margin-top: .75rem; }
 #auth-screen input { width: 100%; padding: .65rem .75rem; border: 1px solid #64748b; border-radius: .5rem; }
 #auth-screen button.auth-secondary { color: #fde68a; background: transparent; padding-inline: 0; }
+#auth-screen .password-field { display: flex; flex-wrap: wrap; gap: .5rem; }
+#auth-screen .password-field input { flex: 1 1 10rem; min-width: 0; }
+#auth-screen .password-field button { min-height: 44px; color: #fde68a; background: #1e293b; border: 1px solid #64748b; }
 #confirm-dialog { position: fixed; inset: 0; margin: auto; max-width: min(90vw, 28rem); padding: 1.25rem; border: 1px solid #ffc107; border-radius: .75rem; background: #0f172a; color: white; }
 #confirm-dialog::backdrop { background: #000a; }
 #confirm-dialog [value="sim"] { background: #ffc107; color: #111; }
@@ -59,7 +62,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             <label for="auth-email">E-mail</label>
             <input id="auth-email" name="email" type="email" autocomplete="username" required>
             <label for="auth-password">Senha do MobiFrota</label>
-            <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+            <div class="password-field">
+                <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+                <button id="auth-password-toggle" type="button" aria-controls="auth-password" onclick="alternarVisibilidadeSenha()">Mostrar senha</button>
+            </div>
             <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2">
                 <button type="submit">Entrar</button>
                 <button class="auth-secondary" type="submit" data-action="cadastro">Criar conta</button>

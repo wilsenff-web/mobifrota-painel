@@ -65,6 +65,14 @@ async function abrirPainel() {
     await triggerSync();
 }
 
+function alternarVisibilidadeSenha() {
+    const campo = document.getElementById('auth-password');
+    const botao = document.getElementById('auth-password-toggle');
+    const mostrar = campo.type === 'password';
+    campo.type = mostrar ? 'text' : 'password';
+    botao.textContent = mostrar ? 'Ocultar senha' : 'Mostrar senha';
+}
+
 async function entrarComSenha(evento) {
     evento.preventDefault();
     const form = evento.currentTarget;
@@ -81,6 +89,7 @@ async function entrarComSenha(evento) {
         return;
     }
     form.elements.password.value = '';
+    if (form.elements.password.type === 'text') alternarVisibilidadeSenha();
     const botoes = [...form.querySelectorAll('button')];
     botoes.forEach(botao => botao.disabled = true);
     status.textContent = 'Aguarde…';
