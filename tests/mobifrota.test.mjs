@@ -160,19 +160,33 @@ test('remove somente o lançamento confirmado, preservando as outras abas', () =
     assert.equal(novo.valor.dados.Manutencoes.length,1);
 });
 
-test('exclui veículo, motorista ou manutenção sem alterar as outras abas', () => {
-    for (const aba of ['Veiculos','Motoristas','Manutencoes']) {
+test('exclui somente o cadastro escolhido e seus registros vinculados', () => {
+    for (const aba of ['Veiculos','Motoristas']) {
         const a = ambiente();
         const { sessao } = a;
+        a.tabelas[2].push(['2026-11-30','OUT1234','Outra pessoa',5,15]);
+        a.tabelas[3].push(['2026-11-30','OUT1234','Troca']);
         const { rev, dados } = a.post({acao:'ler',sessao}).valor;
-        const antes = structuredClone(dados);
-        dados[aba].splice(0, 1);
-        const resposta = a.post({acao:'escrever',sessao,rev,dados,exclusao:{aba,indice:0}});
+        const exclusao = {aba,indice:0,cascata:true};
+        assert.equal(a.post({acao:'escrever',sessao,rev,dados,exclusao:{aba,indice:0}}).codigo,'ATUALIZAR');
+        const resposta = a.post({acao:'escrever',sessao,rev,dados,exclusao});
         assert.equal(resposta.ok, true);
         assert.equal(a.gravacoes(), 1);
-        assert.deepEqual(resposta.valor.dados, {...antes, [aba]:[]});
+        assert.deepEqual(resposta.valor.dados, {...dados, [aba]:[], Lancamentos:[dados.Lancamentos[1]],
+            Manutencoes:aba === 'Veiculos' ? [dados.Manutencoes[1]] : dados.Manutencoes});
         assert.equal(a.tabelas[0][1][3], 'preservar');
+        assert.equal(a.post({acao:'escrever',sessao,rev,dados,exclusao}).codigo,'CONFLITO');
     }
+});
+
+test('fórmula em registro vinculado cancela toda a exclusão em cascata', () => {
+    const a = ambiente();
+    const { sessao } = a;
+    a.formulas[3]['1:2'] = '=A2';
+    const { rev, dados } = a.post({acao:'ler',sessao}).valor;
+    const resposta = a.post({acao:'escrever',sessao,rev,dados,exclusao:{aba:'Veiculos',indice:0,cascata:true}});
+    assert.equal(resposta.codigo,'FORMULA');
+    assert.equal(a.gravacoes(),0);
 });
 
 test('valida scripts, rotas PWA e dimensões dos quatro ícones', () => {

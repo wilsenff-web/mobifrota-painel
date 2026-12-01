@@ -944,36 +944,24 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             const item = lista[idx];
             if (!item) return;
             const nome = veiculo ? `o veículo ${item.placa}` : `o motorista ${item.nome}`;
+            const viagens = lancamentos.filter(registro => veiculo ? registro.veiculo === item.placa : registro.motorista === item.nome).length;
+            const revisoes = veiculo ? manutencoes.filter(registro => registro.veiculo === item.placa).length : 0;
+            const vinculados = veiculo ? `${viagens} lançamento(s) e ${revisoes} manutenção(ões)` : `${viagens} lançamento(s)`;
             planilhaOcupada = true;
             try {
-                if (!await confirmarExclusao(`Excluir ${nome} do cadastro? O histórico será preservado.`)) return;
-                const anterior = structuredClone(dadosPlanilha());
-                lista.splice(idx, 1);
-                try {
-                    await gravarPlanilha({ aba, indice: idx });
-                } catch (error) {
-                    aplicarDados(anterior);
-                    throw error;
-                }
+                if (!await confirmarExclusao(`Excluir ${nome} e apagar definitivamente ${vinculados} vinculados?`)) return;
+                await gravarPlanilha({ aba, indice: idx, cascata: true });
                 const editIndex = document.getElementById(veiculo ? 'v-edit-index' : 'm-edit-index');
                 const editando = parseInt(editIndex.value, 10);
                 if (editando === idx) (veiculo ? cancelarEdicaoVeiculo : cancelarEdicaoMotorista)();
                 else if (editando > idx) editIndex.value = editando - 1;
-                const lancamento = lancamentos[parseInt(document.getElementById('l-edit-index').value, 10)];
-                const manutencao = manutencoes[parseInt(document.getElementById('man-edit-index').value, 10)];
-                const selecoes = [
-                    ['l-veiculo', lancamento?.veiculo],
-                    ['l-motorista', lancamento?.motorista],
-                    ['man-veiculo', manutencao?.veiculo]
-                ].map(([id, historico]) => [id, historico, document.getElementById(id).value]);
                 popularSelects();
-                for (const [id, historico, valor] of selecoes) {
-                    if (historico === valor) selecionarHistorico(id, valor);
-                    else document.getElementById(id).value = valor;
-                }
+                if (viagens && document.getElementById('l-edit-index').value !== '') cancelarEdicaoLancamento();
+                if (revisoes && document.getElementById('man-edit-index').value !== '') cancelarEdicaoManutencao();
                 atualizarKmInicial();
                 atualizarKmManutencao();
                 atualizarPainel();
+                informarPlanilha('Cadastro e registros vinculados excluídos.');
             } catch (error) {
                 informarPlanilha(error.message, true);
             } finally {

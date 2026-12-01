@@ -75,6 +75,37 @@ function escreverMobiFrota_(rev, dados, exclusao) {
       requests.push({updateCells:{start:{sheetId:t.id,rowIndex:linha,columnIndex:coluna},
         rows:[{values:[userEnteredValue ? {userEnteredValue} : {}]}],fields:'userEnteredValue'}});
     }
+    if (exclusao?.aba === 'Veiculos' || exclusao?.aba === 'Motoristas') {
+      if (exclusao.cascata !== true) throw erroApi_('ATUALIZAR', 'Atualize o aplicativo antes de excluir este cadastro.');
+      const {aba, indice} = exclusao;
+      const cadastro = s.dados[aba];
+      const item = cadastro[indice];
+      if (!Number.isInteger(indice) || !item) throw erroApi_('REGISTRO', 'Selecione um cadastro válido.');
+      const veiculo = aba === 'Veiculos';
+      const chave = veiculo ? 'placa' : 'nome';
+      const identificador = item[chave];
+      if (!identificador || cadastro.some((outro, i) => i !== indice && outro[chave] === identificador)) {
+        throw erroApi_('REGISTRO', 'O identificador está vazio ou repetido. Corrija o cadastro antes de excluir.');
+      }
+      function limparRegistro(nome, i) {
+        const tabela = s.tabelas[nome];
+        for (const campo of CAMPOS[nome]) {
+          const coluna = tabela.colunas[campo];
+          if (tabela.headers[coluna] === campo) celula(tabela, tabela.linhas[i], coluna, null);
+        }
+      }
+      limparRegistro(aba, indice);
+      const referencia = veiculo ? 'veiculo' : 'motorista';
+      s.dados.Lancamentos.forEach((registro, i) => {
+        if (registro[referencia] === identificador) limparRegistro('Lancamentos', i);
+      });
+      if (veiculo) s.dados.Manutencoes.forEach((registro, i) => {
+        if (registro.veiculo === identificador) limparRegistro('Manutencoes', i);
+      });
+      Sheets.Spreadsheets.batchUpdate({requests}, planilhaId_());
+      const novo = estado_();
+      return {rev:novo.rev,dados:novo.dados};
+    }
     for (const [nome, campos] of Object.entries(CAMPOS)) {
       const t = s.tabelas[nome], anterior = s.dados[nome], atual = dados && dados[nome];
       const apagar = exclusao && exclusao.aba === nome ? exclusao.indice : null;
