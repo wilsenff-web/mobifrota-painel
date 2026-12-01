@@ -12,3 +12,9 @@ A interface é servida pelo GitHub Pages. O Apps Script autentica as solicitaç�
 6. O atalho de instalação do iPhone fica no menu Compartilhar do Safari, em Adicionar à Tela de Início. No Android, usar Instalar app ou Adicionar à tela inicial no menu do Chrome.
 
 A revisão impede que uma gravação do aplicativo sobrescreva dados que mudaram desde a leitura. Alterações diretas no Google Sheets e gravações por outros projetos Apps Script não participam do bloqueio do aplicativo. A PWA guarda apenas arquivos estáticos em cache e depende de internet para consultar ou gravar registros.
+
+## Login por e-mail e senha
+
+O projeto Firebase MobiFrota usa o provedor E-mail/senha. O frontend recebe a chave pública Web em `config.js` e envia as credenciais diretamente ao Firebase Authentication. Nas propriedades do Apps Script, `MOBI_FIREBASE_API_KEY` e `MOBI_FIREBASE_PROJECT` vinculam a validação de sessão ao projeto correto. O Apps Script verifica a conta no Firebase, exige confirmação do e-mail e aplica a lista `MOBI_EMAILS`.
+
+As contas autorizadas podem criar a própria senha pelo formulário. A opção Esqueci a senha envia instruções ao e-mail cadastrado. O login com Google continua disponível.

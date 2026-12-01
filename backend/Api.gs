@@ -11,6 +11,7 @@ function doPost(e) {
     if (!pedido || typeof pedido !== 'object') throw erroApi_('PEDIDO', 'Solicitação inválida.');
     const props = PropertiesService.getScriptProperties();
     if (pedido.acao === 'entrar') return json_({ok:true, valor:entrar_(pedido, props)});
+    if (pedido.acao === 'entrarSenha') return json_({ok:true, valor:entrarSenha_(pedido, props)});
     verificarSessao_(pedido.sessao, props);
     if (pedido.acao === 'ler') return json_({ok:true, valor:lerMobiFrota_()});
     if (pedido.acao === 'escrever') {
@@ -66,6 +67,39 @@ function entrar_(pedido, props) {
   if (conta.email_verified !== true || !conta.sub || !permitido_(conta.email, props)) {
     throw erroApi_('ACESSO', 'Esta conta Google ainda não tem acesso ao MobiFrota.');
   }
+  return criarSessao_(conta, props);
+}
+
+function entrarSenha_(pedido, props) {
+  const chave = props.getProperty('MOBI_FIREBASE_API_KEY');
+  const projeto = props.getProperty('MOBI_FIREBASE_PROJECT');
+  if (!chave || !projeto) throw erroApi_('CONFIG', 'O acesso por senha ainda não está configurado.');
+  const idToken = pedido.idToken;
+  const loginInvalido = () => erroApi_('LOGIN', 'Não foi possível confirmar o login.');
+  if (typeof idToken !== 'string' || idToken.length > 8192 || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(idToken)) {
+    throw loginInvalido();
+  }
+  let claims;
+  try {
+    const bytes = Utilities.base64DecodeWebSafe(idToken.split('.')[1]);
+    claims = JSON.parse(Utilities.newBlob(bytes).getDataAsString());
+  } catch (_) { throw loginInvalido(); }
+  if (claims?.aud !== projeto || claims.iss !== 'https://securetoken.google.com/' + projeto || claims.firebase?.sign_in_provider !== 'password') {
+    throw loginInvalido();
+  }
+  const resposta = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(chave), {
+    method:'post', contentType:'application/json', payload:JSON.stringify({idToken}), muteHttpExceptions:true
+  });
+  if (resposta.getResponseCode() !== 200) throw loginInvalido();
+  const conta = JSON.parse(resposta.getContentText()).users?.[0];
+  if (!conta?.localId || conta.localId !== claims.sub || conta.disabled || !permitido_(conta.email, props)) {
+    throw erroApi_('ACESSO', 'Esta conta ainda não tem acesso ao MobiFrota.');
+  }
+  if (conta.emailVerified !== true) throw erroApi_('VERIFICAR_EMAIL', 'Confirme seu e-mail antes de entrar.');
+  return criarSessao_({sub:'firebase_' + conta.localId, email:conta.email}, props);
+}
+
+function criarSessao_(conta, props) {
   const texto = Utilities.base64EncodeWebSafe(JSON.stringify({
     sub:conta.sub, email:conta.email, exp:Date.now() + 3600000
   }), Utilities.Charset.UTF_8).replace(/=+$/, '');

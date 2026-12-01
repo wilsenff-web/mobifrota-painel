@@ -9,7 +9,7 @@ const ler = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const app = ler('index.html');
 const codigo = ler('backend/Codigo.gs') + '\n' + ler('backend/Api.gs');
 
-function ambiente() {
+function ambiente(firebase = {}) {
     const tabelas = [
         [['placa','modelo','kmBase','nota particular'], ['ABC1234','Van',120, 'preservar']],
         [['nome','cnh','telefone','meta'], ['Motorista','123','456',100]],
@@ -21,7 +21,8 @@ function ambiente() {
     const propriedades = new Map([
         ['MOBI_PLANILHA','planilha-ficticia'], ['MOBI_CHAVE','x'.repeat(48)],
         ['MOBI_EMAILS','teste@example.com'], ['MOBI_CLIENT_ID','id'],
-        ['MOBI_CLIENT_SECRET','segredo-teste'], ['MOBI_REDIRECT','https://example.com/']
+        ['MOBI_CLIENT_SECRET','segredo-teste'], ['MOBI_REDIRECT','https://example.com/'],
+        ['MOBI_FIREBASE_API_KEY','firebase-teste'], ['MOBI_FIREBASE_PROJECT','mobifrota-teste']
     ]);
     const props = { getProperty: k => propriedades.get(k), setProperty: (k, v) => propriedades.set(k, v) };
     let bloqueado = false;
@@ -34,6 +35,12 @@ function ambiente() {
             releaseLock() { assert.equal(bloqueado, true); bloqueado = false; }
         }) },
         UrlFetchApp: { fetch(url, options) {
+            if (url.startsWith('https://identitytoolkit.googleapis.com/')) {
+                assert.equal(url, 'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=firebase-teste');
+                assert.deepEqual(Object.keys(JSON.parse(options.payload)), ['idToken']);
+                const conta = {localId:'456',email:'teste@example.com',emailVerified:true,...firebase.conta};
+                return {getResponseCode: () => firebase.status ?? 200, getContentText: () => JSON.stringify({users:[conta]})};
+            }
             if (url.endsWith('/token')) {
                 assert.equal(options.payload.code_verifier, 'a'.repeat(43));
                 return { getResponseCode: () => 200, getContentText: () => '{"access_token":"acesso-ficticio"}' };
@@ -93,6 +100,23 @@ test('recusa acesso anônimo, assinatura adulterada e usuário revogado', () => 
     assert.equal(a.login().codigo, 'ACESSO');
     assert.equal(a.post({acao:'ler',sessao:a.sessao}).codigo, 'SESSAO');
     assert.equal(a.gravacoes(), 0);
+});
+
+test('login por senha exige token confirmado do projeto e e-mail autorizado e verificado', () => {
+    function token(projeto) {
+        const claims = {aud:projeto,iss:'https://securetoken.google.com/' + projeto,sub:'456',firebase:{sign_in_provider:'password'}};
+        return 'header.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.assinatura';
+    }
+    const dados = {acao:'entrarSenha',idToken:token('mobifrota-teste')};
+    const a = ambiente();
+    const login = a.post(dados);
+    assert.equal(login.ok, true);
+    assert.equal(a.post({acao:'ler',sessao:login.valor}).ok, true);
+    assert.equal(a.post({...dados,idToken:token('outro-projeto')}).codigo,'LOGIN');
+    assert.equal(ambiente({status:401}).post(dados).codigo,'LOGIN');
+    assert.equal(ambiente({conta:{email:'outra@example.com'}}).post(dados).codigo,'ACESSO');
+    assert.equal(ambiente({conta:{disabled:true}}).post(dados).codigo,'ACESSO');
+    assert.equal(ambiente({conta:{emailVerified:false}}).post(dados).codigo,'VERIFICAR_EMAIL');
 });
 
 test('lê quatro abas e acrescenta um veículo, rejeitando repetição e revisão antiga', () => {
