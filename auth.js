@@ -62,7 +62,61 @@ async function autenticarFirebase(operacao, dados) {
 async function abrirPainel() {
     document.getElementById('auth-screen').hidden = true;
     document.getElementById('app').hidden = false;
+    api('perfil').then(perfil => {
+        document.getElementById('access-button').hidden = !perfil.administrador;
+    }).catch(() => {});
     await triggerSync();
+}
+
+async function atualizarAcessos(acao, email) {
+    const dialogo = document.getElementById('access-dialog');
+    const status = document.getElementById('access-status');
+    const lista = document.getElementById('access-list');
+    const botoes = [...dialogo.querySelectorAll('button[type="submit"], li button')];
+    if (botoes.some(botao => botao.disabled)) return false;
+    botoes.forEach(botao => botao.disabled = true);
+    status.textContent = 'Aguarde…';
+    try {
+        const { emails, dono } = await api(acao, { email });
+        lista.replaceChildren(...emails.map(endereco => {
+            const linha = document.createElement('li');
+            linha.className = 'flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-2';
+            const nome = document.createElement('span');
+            nome.className = 'break-all';
+            nome.textContent = endereco === dono ? `${endereco} (proprietário)` : endereco;
+            linha.append(nome);
+            if (endereco !== dono) {
+                const revogar = document.createElement('button');
+                revogar.type = 'button';
+                revogar.className = 'px-2 py-1 text-rose-300 border border-rose-400 rounded-lg';
+                revogar.textContent = 'Revogar';
+                revogar.addEventListener('click', async () => {
+                    if (await confirmarExclusao(`Revogar o acesso de ${endereco}?`, 'Revogar')) await atualizarAcessos('revogarAcesso', endereco);
+                });
+                linha.append(revogar);
+            }
+            return linha;
+        }));
+        status.textContent = acao === 'autorizarAcesso' ? 'Acesso autorizado.' : acao === 'revogarAcesso' ? 'Acesso revogado.' : '';
+        return true;
+    } catch (erro) {
+        status.textContent = erro.message;
+        return false;
+    } finally {
+        botoes.forEach(botao => botao.disabled = false);
+    }
+}
+
+function abrirAcessos() {
+    document.getElementById('access-list').replaceChildren();
+    document.getElementById('access-dialog').showModal();
+    void atualizarAcessos('listarAcessos');
+}
+
+async function enviarAcesso(evento) {
+    evento.preventDefault();
+    const form = evento.currentTarget;
+    if (await atualizarAcessos('autorizarAcesso', form.elements.email.value)) form.reset();
 }
 
 function alternarVisibilidadeSenha() {

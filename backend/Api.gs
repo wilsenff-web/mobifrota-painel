@@ -12,7 +12,11 @@ function doPost(e) {
     const props = PropertiesService.getScriptProperties();
     if (pedido.acao === 'entrar') return json_({ok:true, valor:entrar_(pedido, props)});
     if (pedido.acao === 'entrarSenha') return json_({ok:true, valor:entrarSenha_(pedido, props)});
-    verificarSessao_(pedido.sessao, props);
+    const conta = verificarSessao_(pedido.sessao, props);
+    if (pedido.acao === 'perfil') return json_({ok:true, valor:{administrador:administrador_(conta, props)}});
+    if (['listarAcessos','autorizarAcesso','revogarAcesso'].includes(pedido.acao)) {
+      return json_({ok:true, valor:gerenciarAcessos_(pedido, conta, props)});
+    }
     if (pedido.acao === 'ler') return json_({ok:true, valor:lerMobiFrota_()});
     if (pedido.acao === 'escrever') {
       return json_({ok:true, valor:escreverMobiFrota_(pedido.rev, pedido.dados, pedido.exclusao)});
@@ -32,8 +36,39 @@ function erroApi_(codigo, mensagem) {
 }
 
 function permitido_(email, props) {
-  return Boolean(email && (props.getProperty('MOBI_EMAILS') || '').split(/[\s,;]+/)
-    .some(item => item.toLowerCase() === email.toLowerCase()));
+  return Boolean(email && emailsPermitidos_(props).includes(email.toLowerCase()));
+}
+
+function emailsPermitidos_(props) {
+  return [...new Set((props.getProperty('MOBI_EMAILS') || '').toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+}
+
+function administrador_(conta, props) {
+  const dono = (props.getProperty('MOBI_ADMIN_EMAIL') || '').trim().toLowerCase();
+  return Boolean(dono && conta.email.toLowerCase() === dono);
+}
+
+function gerenciarAcessos_(pedido, conta, props) {
+  return comBloqueio_(() => {
+    if (!administrador_(conta, props) || !permitido_(conta.email, props)) {
+      throw erroApi_('ACESSO', 'Somente o proprietário pode gerenciar acessos.');
+    }
+    const dono = conta.email.toLowerCase();
+    let emails = emailsPermitidos_(props);
+    if (pedido.acao === 'listarAcessos') return {emails, dono};
+    const email = typeof pedido.email === 'string' ? pedido.email.trim().toLowerCase() : '';
+    if (!email || email.length > 254 || !/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)) {
+      throw erroApi_('EMAIL', 'Informe um e-mail válido.');
+    }
+    if (pedido.acao === 'revogarAcesso') {
+      if (email === dono) throw erroApi_('ACESSO', 'O acesso do proprietário deve ser mantido.');
+      emails = emails.filter(item => item !== email);
+    } else if (!emails.includes(email)) {
+      emails.push(email);
+    }
+    props.setProperty('MOBI_EMAILS', emails.join(','));
+    return {emails, dono};
+  });
 }
 
 function assinar_(texto, props) {
@@ -121,4 +156,5 @@ function verificarSessao_(sessao, props) {
   if (diferente) throw invalida();
   const conta = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(texto)).getDataAsString());
   if (!conta.sub || !(conta.exp > Date.now()) || !permitido_(conta.email, props)) throw invalida();
+  return conta;
 }

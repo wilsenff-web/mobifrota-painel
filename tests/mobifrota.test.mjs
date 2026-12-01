@@ -86,8 +86,28 @@ function ambiente(firebase = {}) {
     const post = pedido => context.doPost({postData:{contents:JSON.stringify(pedido)}});
     const login = () => post({acao:'entrar', codigo:'teste', verifier:'a'.repeat(43)});
     const sessao = login().valor;
-    return { post, login, sessao, tabelas, formulas, propriedades, gravacoes: () => gravacoes };
+    const sessaoConvidado = email => context.criarSessao_({sub:'convidado',email}, props);
+    return { post, login, sessao, sessaoConvidado, tabelas, formulas, propriedades, gravacoes: () => gravacoes };
 }
+
+test('só o proprietário gerencia acessos e não pode revogar a própria conta', () => {
+    const a = ambiente();
+    const { sessao } = a;
+    a.propriedades.set('MOBI_ADMIN_EMAIL', 'teste@example.com');
+    assert.deepEqual(a.post({acao:'perfil',sessao}).valor,{administrador:true});
+    assert.equal(a.post({acao:'listarAcessos'}).codigo,'SESSAO');
+    assert.equal(a.post({acao:'autorizarAcesso',sessao,email:'a@example.com,b@example.com'}).codigo,'EMAIL');
+    const permitido = a.post({acao:'autorizarAcesso',sessao,email:'  Pessoa@Example.com  '});
+    assert.deepEqual(permitido.valor.emails,['teste@example.com','pessoa@example.com']);
+    const convidado = a.sessaoConvidado('pessoa@example.com');
+    assert.deepEqual(a.post({acao:'perfil',sessao:convidado}).valor,{administrador:false});
+    assert.equal(a.post({acao:'listarAcessos',sessao:convidado}).codigo,'ACESSO');
+    assert.equal(a.post({acao:'autorizarAcesso',sessao:convidado,email:'outro@example.com'}).codigo,'ACESSO');
+    assert.equal(a.post({acao:'revogarAcesso',sessao,email:'teste@example.com'}).codigo,'ACESSO');
+    assert.equal(a.post({acao:'revogarAcesso',sessao,email:'pessoa@example.com'}).ok,true);
+    assert.equal(a.post({acao:'ler',sessao:convidado}).codigo,'SESSAO');
+    assert.equal(a.gravacoes(),0);
+});
 
 test('recusa acesso anônimo, assinatura adulterada e usuário revogado', () => {
     const a = ambiente();
