@@ -160,6 +160,21 @@ test('remove somente o lançamento confirmado, preservando as outras abas', () =
     assert.equal(novo.valor.dados.Manutencoes.length,1);
 });
 
+test('exclui veículo, motorista ou manutenção sem alterar as outras abas', () => {
+    for (const aba of ['Veiculos','Motoristas','Manutencoes']) {
+        const a = ambiente();
+        const { sessao } = a;
+        const { rev, dados } = a.post({acao:'ler',sessao}).valor;
+        const antes = structuredClone(dados);
+        dados[aba].splice(0, 1);
+        const resposta = a.post({acao:'escrever',sessao,rev,dados,exclusao:{aba,indice:0}});
+        assert.equal(resposta.ok, true);
+        assert.equal(a.gravacoes(), 1);
+        assert.deepEqual(resposta.valor.dados, {...antes, [aba]:[]});
+        assert.equal(a.tabelas[0][1][3], 'preservar');
+    }
+});
+
 test('valida scripts, rotas PWA e dimensões dos quatro ícones', () => {
     for (const nome of ['auth.js','config.js','sw.js']) new vm.Script(ler(nome));
     for (const script of app.matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(script[1]);

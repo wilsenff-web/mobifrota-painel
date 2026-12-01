@@ -1,4 +1,4 @@
-const CACHE = 'mobifrota-interface-v3';
+const CACHE = 'mobifrota-interface-v4';
 const ARQUIVOS = ['./', './index.html', './config.js', './auth.js', './manifest.webmanifest',
     './icons/mobi-192.png', './icons/mobi-512.png', './icons/mobi-mask.png', './icons/mobi-apple.png'];
 

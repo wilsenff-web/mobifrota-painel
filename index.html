@@ -455,6 +455,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                         <table class="w-full text-left text-sm text-slate-300 min-w-[1080px]">
                             <thead class="bg-slate-900 text-xs uppercase text-slate-400 table-header-tema">
                                 <tr>
+                                    <th class="p-3">Ações</th>
                                     <th class="p-3">Data</th>
                                     <th class="p-3">Veículo</th>
                                     <th class="p-3">Tipo</th>
@@ -464,7 +465,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                                     <th class="p-3">Valor</th>
                                     <th class="p-3">Próx. Revisão</th>
                                     <th class="p-3">Faltam (Tempo Real)</th>
-                                    <th class="p-3 text-right">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="tabela-manutencoes" class="divide-y divide-slate-800/60"></tbody>
@@ -508,10 +508,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                         <table class="w-full text-left text-sm text-slate-300 min-w-[500px]">
                             <thead class="bg-slate-900 text-xs uppercase text-slate-400 table-header-tema">
                                 <tr>
+                                    <th class="p-3">Ações</th>
                                     <th class="p-3">Placa</th>
                                     <th class="p-3">Modelo</th>
                                     <th class="p-3">KM Base</th>
-                                    <th class="p-3 text-right">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="tabela-veiculos" class="divide-y divide-slate-800/60"></tbody>
@@ -559,11 +559,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                         <table class="w-full text-left text-sm text-slate-300 min-w-[500px]">
                             <thead class="bg-slate-900 text-xs uppercase text-slate-400 table-header-tema">
                                 <tr>
+                                    <th class="p-3">Ações</th>
                                     <th class="p-3">Nome</th>
                                     <th class="p-3">CNH</th>
                                     <th class="p-3">Telefone</th>
                                     <th class="p-3">Meta (R$)</th>
-                                    <th class="p-3 text-right">Ações</th>
                                 </tr>
                             </thead>
                             <tbody id="tabela-motoristas" class="divide-y divide-slate-800/60"></tbody>
@@ -791,14 +791,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             veiculosDisponiveis.forEach((v, idx) => {
                 htmlVeiculos += `
                     <tr>
-                        <td class="p-3 font-semibold text-emerald-400">${html(v.placa)}</td>
-                        <td class="p-3">${html(v.modelo)}</td>
-                        <td class="p-3">${(v.kmBase ?? 0).toLocaleString('pt-BR')} km</td>
-                        <td class="p-3 text-right">
+                        <td class="p-3 whitespace-nowrap space-x-1">
                             <button type="button" onclick="editarVeiculo(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
                                 <i class="fa-solid fa-pen"></i> Editar
                             </button>
+                            <button type="button" onclick="excluirCadastro('Veiculos', ${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
+                                <i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir
+                            </button>
                         </td>
+                        <td class="p-3 font-semibold text-emerald-400">${html(v.placa)}</td>
+                        <td class="p-3">${html(v.modelo)}</td>
+                        <td class="p-3">${(v.kmBase ?? 0).toLocaleString('pt-BR')} km</td>
                     </tr>
                 `;
             });
@@ -810,15 +813,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             motoristas.forEach((m, idx) => {
                 htmlMotoristas += `
                     <tr>
+                        <td class="p-3 whitespace-nowrap space-x-1">
+                            <button type="button" onclick="editarMotorista(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-pen"></i> Editar
+                            </button>
+                            <button type="button" onclick="excluirCadastro('Motoristas', ${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
+                                <i class="fa-solid fa-trash" aria-hidden="true"></i> Excluir
+                            </button>
+                        </td>
                         <td class="p-3 font-semibold text-emerald-400">${html(m.nome)}</td>
                         <td class="p-3">${html(m.cnh)}</td>
                         <td class="p-3">${html(m.telefone)}</td>
                         <td class="p-3 font-bold">R$ ${(m.meta || 0).toFixed(2)}</td>
-                        <td class="p-3 text-right">
-                            <button type="button" onclick="editarMotorista(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition">
-                                <i class="fa-solid fa-pen"></i> Editar
-                            </button>
-                        </td>
                     </tr>
                 `;
             });
@@ -929,6 +935,50 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             document.getElementById('titulo-form-motorista').innerText = 'Cadastro de Motoristas';
             document.getElementById('btn-salvar-motorista').innerText = 'Cadastrar Motorista';
             document.getElementById('btn-cancelar-motorista').classList.add('hidden');
+        }
+
+        async function excluirCadastro(aba, idx) {
+            if (!planilhaRev || planilhaOcupada) return;
+            const veiculo = aba === 'Veiculos';
+            const lista = veiculo ? veiculosDisponiveis : motoristas;
+            const item = lista[idx];
+            if (!item) return;
+            const nome = veiculo ? `o veículo ${item.placa}` : `o motorista ${item.nome}`;
+            planilhaOcupada = true;
+            try {
+                if (!await confirmarExclusao(`Excluir ${nome} do cadastro? O histórico será preservado.`)) return;
+                const anterior = structuredClone(dadosPlanilha());
+                lista.splice(idx, 1);
+                try {
+                    await gravarPlanilha({ aba, indice: idx });
+                } catch (error) {
+                    aplicarDados(anterior);
+                    throw error;
+                }
+                const editIndex = document.getElementById(veiculo ? 'v-edit-index' : 'm-edit-index');
+                const editando = parseInt(editIndex.value, 10);
+                if (editando === idx) (veiculo ? cancelarEdicaoVeiculo : cancelarEdicaoMotorista)();
+                else if (editando > idx) editIndex.value = editando - 1;
+                const lancamento = lancamentos[parseInt(document.getElementById('l-edit-index').value, 10)];
+                const manutencao = manutencoes[parseInt(document.getElementById('man-edit-index').value, 10)];
+                const selecoes = [
+                    ['l-veiculo', lancamento?.veiculo],
+                    ['l-motorista', lancamento?.motorista],
+                    ['man-veiculo', manutencao?.veiculo]
+                ].map(([id, historico]) => [id, historico, document.getElementById(id).value]);
+                popularSelects();
+                for (const [id, historico, valor] of selecoes) {
+                    if (historico === valor) selecionarHistorico(id, valor);
+                    else document.getElementById(id).value = valor;
+                }
+                atualizarKmInicial();
+                atualizarKmManutencao();
+                atualizarPainel();
+            } catch (error) {
+                informarPlanilha(error.message, true);
+            } finally {
+                planilhaOcupada = false;
+            }
         }
 
         async function adicionarMotorista(e) {
@@ -1067,14 +1117,25 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             totalInput.value = `${(fim - ini).toLocaleString('pt-BR')} km`;
         }
 
+        function selecionarHistorico(id, valor) {
+            const campo = document.getElementById(id);
+            campo.querySelector('option[data-historico]')?.remove();
+            if (valor && !Array.from(campo.options).some(opcao => opcao.value === valor)) {
+                const opcao = new Option(`${valor} (cadastro excluído)`, valor);
+                opcao.dataset.historico = '';
+                campo.add(opcao);
+            }
+            campo.value = valor;
+        }
+
         function editarLancamento(idx) {
             const item = lancamentos[idx];
             if (!item) return;
 
             document.getElementById('l-edit-index').value = idx;
             document.getElementById('l-data').value = item.data || '';
-            document.getElementById('l-veiculo').value = item.veiculo;
-            document.getElementById('l-motorista').value = item.motorista;
+            selecionarHistorico('l-veiculo', item.veiculo);
+            selecionarHistorico('l-motorista', item.motorista);
             document.getElementById('l-km-inicial').value = item.kmInicial ?? '';
             document.getElementById('l-km-final').value = item.kmFinal ?? '';
             document.getElementById('l-tipo-combustivel').value = item.tipoCombustivel || 'GNV';
@@ -1094,6 +1155,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         }
 
         function cancelarEdicaoLancamento() {
+            document.querySelectorAll('#form-lancamento option[data-historico]').forEach(opcao => opcao.remove());
             document.getElementById('l-edit-index').value = '';
             document.getElementById('form-lancamento').reset();
             document.getElementById('l-data').valueAsDate = new Date();
@@ -1260,7 +1322,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
             const proxInput = document.getElementById('man-prox-km');
             document.getElementById('man-edit-index').value = idx;
             document.getElementById('man-data').value = item.data || '';
-            document.getElementById('man-veiculo').value = item.veiculo;
+            selecionarHistorico('man-veiculo', item.veiculo);
             document.getElementById('man-tipo').value = item.tipo || 'Preventiva';
             document.getElementById('man-km').value = item.kmManutencao || '';
             document.getElementById('man-servico').value = item.servico;
@@ -1276,6 +1338,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
         }
 
         function cancelarEdicaoManutencao() {
+            document.querySelector('#man-veiculo option[data-historico]')?.remove();
             const proxInput = document.getElementById('man-prox-km');
             document.getElementById('man-edit-index').value = '';
             document.getElementById('form-manutencao').reset();
@@ -1389,6 +1452,14 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
 
                 htmlMan += `
                     <tr>
+                        <td class="p-3 whitespace-nowrap space-x-1">
+                            <button type="button" onclick="editarManutencao(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
+                                <i class="fa-solid fa-pen"></i> Editar
+                            </button>
+                            <button type="button" onclick="excluirManutencao(${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
+                                <i class="fa-solid fa-trash"></i> Excluir
+                            </button>
+                        </td>
                         <td class="p-3">${html(m.data || SEM_DADOS)}</td>
                         <td class="p-3 font-semibold text-emerald-400">${html(m.veiculo)}</td>
                         <td class="p-3">${getBadgeTipoManutencao(m.tipo)}</td>
@@ -1398,14 +1469,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #FFC107; outline-offs
                         <td class="p-3 text-rose-400 font-bold">R$ ${(m.valor || 0).toFixed(2)}</td>
                         <td class="p-3">${resumoProx ? `${html(resumoProx)} ` : ''}${statusBadge}</td>
                         <td class="p-3">${faltamTempoReal}</td>
-                        <td class="p-3 text-right space-x-2 whitespace-nowrap">
-                            <button type="button" onclick="editarManutencao(${idx})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
-                                <i class="fa-solid fa-pen"></i> Editar
-                            </button>
-                            <button type="button" onclick="excluirManutencao(${idx})" class="bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition">
-                                <i class="fa-solid fa-trash"></i> Excluir
-                            </button>
-                        </td>
                     </tr>
                 `;
             });
